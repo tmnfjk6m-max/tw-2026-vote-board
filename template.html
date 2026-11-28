@@ -166,6 +166,15 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
 }
 /* 無障礙：尊重減少動態 */
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}
+
+.cand{will-change:transform}
+.cand.lead{background:rgba(232,200,119,.10)}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex:0 0 auto;margin-left:auto}
+.seg button{font-size:12.5px;padding:6px 11px;border:0;background:transparent;color:var(--dim);cursor:pointer}
+.seg button.on{background:rgba(232,200,119,.18);color:var(--gold);font-weight:700}
+@keyframes flash{0%{color:var(--gold);transform:scale(1.06)}100%{color:inherit;transform:scale(1)}}
+.num b.flash{animation:flash .55s ease-out}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}*{animation:none!important}}
 </style>
 </head>
 <body>
@@ -215,8 +224,13 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
 
   <div class="tools">
     <div class="index" id="index"></div>
+    <div class="seg" id="sortSeg">
+      <button data-m="no" class="on">依號次</button>
+      <button data-m="v">依票數</button>
+    </div>
     <button class="mini" id="allBtn">全部展開</button>
   </div>
+  <p class="rule" id="sortHint" style="margin:2px 0 8px">排序：預設依號次；一旦有票數，自動改為票數降冪，換位時卡片會滑動。</p>
 
   <div class="sec"><h2>六都</h2><span class="hint">依號次排列，非依聲量</span></div>
   <div class="grid6" id="six"></div>
@@ -271,90 +285,165 @@ const C = DATA.counties, REF = DATA.referendum;
 const LS = 'vote115_state_v1';
 const MQ = window.matchMedia('(max-width:720px)');
 const STORE = localStorage;
+const REDUCE = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
 let S = { counties:{}, ref:{yes:null,no:null}, ts:null };
-let ALLOPEN = false;
+let ALLOPEN = false, SORT = 'no', USER_SORT = false;
+const N = {};   // county -> {box, els, nums, data}
 
 const T0 = new Date('2026-11-28T08:00:00+08:00');
 const TC = new Date('2026-11-28T16:00:00+08:00');
 const $ = id => document.getElementById(id);
-function fmt(n){ return n==null? '—' : n.toLocaleString('en-US'); }
+const fmt = n => n==null ? '—' : n.toLocaleString('en-US');
 
-/* 時鐘 */
 function tick(){
   const now = new Date();
   $('clock').textContent = now.toLocaleTimeString('zh-TW',{hour12:false,timeZone:'Asia/Taipei'});
   const p = $('phase'), t = now.getTime();
   if (t < T0) { p.className='phase'; p.textContent='投票日開始前'; }
-  else if (t < TC.getTime()){
-    p.className='phase live';
-    p.textContent='投票中・距截止 '+Math.ceil((TC-now)/60000)+' 分';
-  } else { p.className='phase count'; p.textContent='開票中・隨開票所更新'; }
+  else if (t < TC.getTime()){ p.className='phase live'; p.textContent='投票中・距截止 '+Math.ceil((TC-now)/60000)+' 分'; }
+  else { p.className='phase count'; p.textContent='開票中・隨開票所更新'; }
 }
 setInterval(tick,1000); tick();
 
-/* 縣市卡 */
-function avatar(c){
-  const ch=c.name.slice(0,1);
-  if(c.img) return '<div class="ph"><img src="'+c.img+'" alt="'+c.name+'" loading="lazy" onerror="this.parentNode.textContent=\''+ch+'\'"></div>';
-  return '<div class="ph">'+ch+'</div>';
-}
-function rate(v,x){
-  let tot=0,has=false;
-  x.cands.forEach(c=>{ const q=S.counties[x.county]&&S.counties[x.county][c.name]; if(q!=null){tot+=q;has=true;} });
-  return (has&&tot)? (v/tot*100).toFixed(2)+'%' : '—';
-}
-function card(x){
-  const el = x.electorate? fmt(x.electorate) : '—';
-  let rows='';
-  x.cands.forEach(c=>{
-    const v=S.counties[x.county]&&S.counties[x.county][c.name];
-    rows+='<div class="cand" style="--pc:'+(c.color||'#555')+'">'+avatar(c)+
-      '<div><div class="nm"><span class="no">'+c.no+'</span>'+c.name+'</div>'+
-      '<div class="pt">'+c.party+'</div></div>'+
-      '<div class="num"><b class="'+(v==null?'zero':'')+'">'+fmt(v)+'</b><span>'+(v==null?'—':rate(v,x))+'</span></div></div>';
+/* 建卡：DOM 只建一次 */
+function fillHost(hostId, list){
+  const host=$(hostId);
+  list.forEach(x=>{
+    const art=document.createElement('article');
+    art.className='county'; art.id='c-'+x.county;
+    const el=x.electorate? fmt(x.electorate):'—';
+    art.innerHTML='<header class="ch"><h3>'+x.county+'</h3>'+
+      '<div class="meta">選舉人數 '+el+'<span class="caret">▾</span></div></header>'+
+      '<div class="cands"></div>';
+    const box=art.querySelector('.cands');
+    const els={}, nums={};
+    x.cands.forEach(c=>{
+      const d=document.createElement('div');
+      d.className='cand'; d.dataset.n=c.name; d.style.setProperty('--pc', c.color||'#555');
+      d.innerHTML=(c.img
+          ? '<div class="ph"><img src="'+c.img+'" alt="'+c.name+'" loading="lazy" onerror="this.parentNode.textContent=\''+c.name.slice(0,1)+'\'"></div>'
+          : '<div class="ph">'+c.name.slice(0,1)+'</div>')+
+        '<div><div class="nm"><span class="no">'+c.no+'</span>'+c.name+'</div>'+
+        '<div class="pt">'+c.party+'</div></div>'+
+        '<div class="num"><b class="zero">—</b><span>—</span></div>';
+      box.appendChild(d);
+      els[c.name]=d; nums[c.name]={b:d.querySelector('.num b'), s:d.querySelector('.num span')};
+    });
+    host.appendChild(art);
+    N[x.county]={box, els, nums, data:x};
+    art.querySelector('.ch').addEventListener('click',()=>{ if(MQ.matches) art.classList.toggle('open'); });
+    art.classList.toggle('open', ALLOPEN || !MQ.matches);
   });
-  return '<article class="county" id="c-'+x.county+'"><header class="ch">'+
-         '<h3>'+x.county+'</h3><div class="meta">選舉人數 '+el+'<span class="caret">▾</span></div></header>'+
-         '<div class="cands">'+rows+'</div></article>';
 }
-function render(){
-  $('six').innerHTML  = C.slice(0,6).map(card).join('');
-  $('rest').innerHTML = C.slice(6).map(card).join('');
-  bindCards();
-  const y=S.ref.yes,n=S.ref.no,base=(y!=null&&n!=null)?(y+n):0;
-  $('nYes').textContent=fmt(y); $('nNo').textContent=fmt(n);
-  $('fYes').style.width=base?(y/base*100)+'%':'0%';
-  $('fNo').style.width=base?(n/base*100)+'%':'0%';
-  $('fTh').style.width=y!=null?Math.min(100,y/REF.threshold*100)+'%':'0%';
-  $('nTh').textContent=(y!=null?fmt(y):'—')+' / '+fmt(REF.threshold);
-  $('status').textContent = S.ts
-    ? '已套用資料・更新 '+S.ts+'（僅呈現匯入內容，未做推估）'
-    : '尚未取得開票數字；「—」代表官方尚未公布。本頁不會自行推估或填入任何數字。';
-}
-function bindCards(){
-  const mobile = MQ.matches;
-  document.querySelectorAll('.county').forEach((el,i)=>{
-    el.classList.toggle('open', ALLOPEN || !mobile);
-    el.querySelector('.ch').addEventListener('click',()=>{
-      if(MQ.matches) el.classList.toggle('open');
+function build(){ fillHost('six', C.slice(0,6)); fillHost('rest', C.slice(6)); }
+
+/* FLIP 換位 */
+function flip(box, seq){
+  if (REDUCE){ seq.forEach(el=>box.appendChild(el)); return; }
+  const before=new Map();
+  [...box.children].forEach(el=>before.set(el.dataset.n, el.getBoundingClientRect().top));
+  seq.forEach(el=>box.appendChild(el));
+  seq.forEach(el=>{
+    const t0=before.get(el.dataset.n);
+    if (t0==null) return;
+    const dy=t0-el.getBoundingClientRect().top;
+    if (Math.abs(dy)<2) return;
+    el.style.transition='none';
+    el.style.transform='translateY('+dy+'px)';
+    el.style.zIndex='6';
+    requestAnimationFrame(()=>{
+      el.style.transition='transform .5s cubic-bezier(.2,.85,.25,1)';
+      el.style.transform='translateY(0)';
+      setTimeout(()=>{ el.style.transition=''; el.style.zIndex=''; },560);
     });
   });
 }
-MQ.addEventListener('change',()=>{ ALLOPEN=false; document.querySelectorAll('.county').forEach(el=>el.classList.toggle('open',mqOpen())); });
-function mqOpen(){ return ALLOPEN || !MQ.matches; }
 
-/* 索引列 */
-$('index').innerHTML = C.map(x=>'<button class="chip" data-c="'+x.county+'">'+x.county+'</button>').join('');
-$('index').addEventListener('click',e=>{
-  const b=e.target.closest('.chip'); if(!b) return;
-  const el=document.getElementById('c-'+b.dataset.c); if(!el) return;
-  el.classList.add('open'); el.scrollIntoView({block:'start'});
-});
-$('allBtn').onclick=()=>{
-  ALLOPEN=!ALLOPEN;
-  document.querySelectorAll('.county').forEach(el=>el.classList.toggle('open',ALLOPEN || !MQ.matches));
-  $('allBtn').textContent = ALLOPEN? '全部收起':'全部展開';
-};
+/* 更新數字與順序 */
+function paint(animate){
+  let total=0;
+  C.forEach(x=>{
+    const n=N[x.county], m=S.counties[x.county]||null;
+    let sum=0, has=false;
+    x.cands.forEach(c=>{ const v=m?m[c.name]:null; if(v!=null){ sum+=v; has=true; } });
+    x.cands.forEach(c=>{
+      const v=m?m[c.name]:null, cell=n.nums[c.name], prev=cell.b.dataset.v;
+      if(v==null){
+        cell.b.textContent='—'; cell.s.textContent='—'; cell.b.classList.add('zero');
+      } else {
+        total++;
+        cell.b.textContent=fmt(v); cell.b.classList.remove('zero');
+        cell.s.textContent=(has&&sum)?(v/sum*100).toFixed(2)+'%':'—';
+        if(prev!==String(v)){
+          cell.b.dataset.v=String(v);
+          if(animate && !REDUCE){ cell.b.classList.remove('flash'); void cell.b.offsetWidth; cell.b.classList.add('flash'); }
+        }
+      }
+    });
+    const seq = SORT==='v'
+      ? x.cands.map((c,i)=>({c,v:m?m[c.name]:null}))
+          .sort((a,b)=>{
+            const av=a.v, bv=b.v;
+            if(av==null&&bv==null) return a.c.no-b.c.no;
+            if(av==null) return 1;
+            if(bv==null) return -1;
+            return bv-av || a.c.no-b.c.no;
+          }).map(o=>n.els[o.c.name])
+      : x.cands.slice().sort((a,b)=>a.no-b.no).map(c=>n.els[c.name]);
+    flip(n.box, seq);
+    let lead=null, best=-1;
+    x.cands.forEach(c=>{ const v=m?m[c.name]:null; if(v!=null&&v>best){best=v;lead=c.name;} });
+    x.cands.forEach(c=>{
+      n.els[c.name].classList.toggle('lead', SORT==='v' && best>0 && lead===c.name);
+    });
+  });
+  return total;
+}
+
+function paintRef(){
+  const y=S.ref.yes, n=S.ref.no, base=(y!=null&&n!=null)?(y+n):0;
+  $('nYes').textContent=fmt(y); $('nNo').textContent=fmt(n);
+  $('fYes').style.width=base?(y/base*100)+'%':'0%';
+  $('fNo').style.width =base?(n/base*100)+'%':'0%';
+  $('fTh').style.width =y!=null?Math.min(100,y/REF.threshold*100)+'%':'0%';
+  $('nTh').textContent  =(y!=null?fmt(y):'—')+' / '+fmt(REF.threshold);
+}
+
+function render(animate){
+  let has=false;
+  C.forEach(x=>{ const m=S.counties[x.county]; if(m) x.cands.forEach(c=>{ if(m[c.name]!=null) has=true; }); });
+  if(!USER_SORT && SORT!==(has?'v':'no')){ SORT=has?'v':'no'; syncSeg(); }
+  const total=paint(animate!==false);
+  paintRef();
+  $('status').textContent = S.ts
+    ? '已套用資料・更新 '+S.ts+'（'+total+' 位候選人有票數；排序＝'+(SORT==='v'?'票數降冪':'號次')+'）'
+    : '尚未取得開票數字；「—」代表官方尚未公布。本頁不會自行推估或填入任何數字。';
+}
+function syncSeg(){
+  [...$('sortSeg').children].forEach(b=>b.classList.toggle('on', b.dataset.m===SORT));
+  $('sortHint').textContent = SORT==='v'
+    ? '目前依票數降冪；數字更新時卡片會滑動換位，可切回號次檢視。'
+    : '目前依號次；一旦有票數會自動改用票數降冪（換位有動畫）。';
+}
+
+/* 索引與切換 */
+function buildIndex(){
+  $('index').innerHTML = C.map(x=>'<button class="chip" data-c="'+x.county+'">'+x.county+'</button>').join('');
+  $('index').addEventListener('click',e=>{
+    const b=e.target.closest('.chip'); if(!b) return;
+    const el=document.getElementById('c-'+b.dataset.c); if(!el) return;
+    el.classList.add('open'); el.scrollIntoView({block:'start'});
+  });
+  $('allBtn').onclick=()=>{
+    ALLOPEN=!ALLOPEN;
+    document.querySelectorAll('.county').forEach(el=>el.classList.toggle('open',ALLOPEN||!MQ.matches));
+    $('allBtn').textContent = ALLOPEN? '全部收起':'全部展開';
+  };
+  $('sortSeg').addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    SORT=b.dataset.m; USER_SORT=true; syncSeg(); render(true);
+  });
+}
 
 /* 資料 */
 $('refCase').textContent=REF.case; $('refTopic').textContent=REF.topic; $('refNote').textContent=REF.note;
@@ -393,7 +482,7 @@ function applyText(txt){
     if(!hit) return '找不到候選人姓名，請確認格式';
   }
   S.ts=new Date().toLocaleString('zh-TW',{hour12:false});
-  STORE.setItem(LS,JSON.stringify(S)); render();
+  STORE.setItem(LS,JSON.stringify(S)); render(true);
   return '已套用（'+S.ts+'）';
 }
 function loadLS(){
@@ -406,17 +495,20 @@ async function loadFile(){
     const j=await r.json();
     S.counties=normalize(j); if(j.__ref) S.ref=j.__ref;
     S.ts=new Date().toLocaleString('zh-TW',{hour12:false});
-    STORE.setItem(LS,JSON.stringify(S)); render();
+    STORE.setItem(LS,JSON.stringify(S)); render(true);
     $('msg').textContent='已讀取 vote_data.json';
   }catch(e){}
 }
 $('toggle').onclick=()=>{ const b=$('body'); b.hidden=!b.hidden; $('toggle').textContent=b.hidden?'匯入面板':'收起面板'; };
 $('imp').onclick=()=>{ $('msg').textContent=applyText($('ta').value); };
-$('clr').onclick=()=>{ STORE.removeItem(LS); S={counties:{},ref:{yes:null,no:null},ts:null}; render(); $('msg').textContent='已清除本機資料'; };
+$('clr').onclick=()=>{ STORE.removeItem(LS); S={counties:{},ref:{yes:null,no:null},ts:null}; SORT='no'; USER_SORT=false; syncSeg(); render(false); $('msg').textContent='已清除本機資料'; };
 $('reload').onclick=loadFile;
+MQ.addEventListener('change',()=>{ document.querySelectorAll('.county').forEach(el=>el.classList.toggle('open',ALLOPEN||!MQ.matches)); });
 
-loadLS(); render(); loadFile();
+build(); buildIndex(); syncSeg();
+loadLS(); render(false); loadFile();
 setInterval(()=>{ if(new Date()>TC) loadFile(); },60000);
+
 </script>
 </body>
 </html>
