@@ -654,7 +654,8 @@ function buildSrcNote(meta){
   var srcs = (meta && Array.isArray(meta.sources)) ? meta.sources : [];
   var parts = [];
   if(!srcs.length){
-    parts.push('來源：未標示');
+    var fallback = metaLabel(meta) || (meta && meta.source) || '未標示';
+    parts.push('來源：' + fallback);
     parts.push('非最終結果，以中選會公告為準');
     return parts.join('｜');
   }
