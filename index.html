@@ -375,6 +375,7 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
       <li>議員候選人名單、號次、選區與肖像：<a href="https://elections.olc.tw/" target="_blank" rel="noopener">選舉黃頁</a>（olc.tw）轉載之中選會候選人登記資料；登記照即候選人報名時所繳照片，非另行合成</li>
       <li>候選人肖像：維基百科／Wikimedia Commons 公開授權圖檔，及新聞媒體、候選人公開社群頁面之公開照片，僅供候選人身分辨識，不作商業使用；無法取得者以政黨色與姓名首字代之。肖像若有誤植或當事人要求移除，回報即下架</li>
       <li>公投案號：第 22 案（依中選會計票網站標示）；主文全文以中選會投票公報為準</li>
+      <li>交叉校對／參考（非計票依據）：民視新聞「2026 九合一大選看民視」即時開票 — <a href="https://topic.ftvnews.com.tw/2026election/index2" target="_blank" rel="noopener">topic.ftvnews.com.tw/2026election/index2</a>。該頁僅呈現「部分領先者」（以直轄市為主的領先候選人），非全量計票；本頁票數一律以 ETtoday 東森即時開票（各家電視台報票）為主源，民視僅用於交叉比對差異，不以其數字補值或改寫任何票數，最終結果以中選會公告為準</li>
     </ul>
     <p class="disc">
       本頁為公開資訊的視覺化彙整工具，<b>不是官方計票系統</b>，不代表任何政黨、候選人或公投立場，亦不做勝負預測、民調推估或政治評論。
@@ -618,6 +619,8 @@ function render(animate){
   paintRef();
   $('status').textContent = S.ts
     ? '已套用資料・更新 '+S.ts+(S.meta&&S.meta.source?'（來源：'+S.meta.source+'；'+(S.meta.ts||'')+'）':'')+
+      (S.meta&&S.meta.ftv_gate&&S.meta.ftv_gate.state==='live'&&S.meta.conflict_count>0
+        ? '；民視交叉校對：'+S.meta.conflict_count+' 處差異（參考，非計票依據）' : '')+
       '｜縣市長 '+total+' 位、議員 '+ctotal+' 位有票數；排序＝'+(SORT==='v'?'票數降冪':'號次')
     : '尚未取得開票數字；「—」代表官方尚未公布。本頁不會自行推估或填入任何數字。';
 }
@@ -651,20 +654,11 @@ function buildIndex(){
 $('refCase').textContent=REF.case; $('refTopic').textContent=REF.topic; $('refNote').textContent=REF.note;
 
 function normalize(obj){
-  // 支援三種形狀：
-  //  ① {縣市: [{name,v}]}       ② {縣市: {姓名:票數}}（vote_data.json 實體）
-  //  ③ {姓名: 票數}（扁平，需反查縣市）
   const out={};
-  const known=k=>C.some(x=>x.county===k);
-  Object.keys(obj||{}).forEach(k=>{
+  Object.keys(obj).forEach(k=>{
     const v=obj[k];
-    if(Array.isArray(v)){
-      out[k]=Object.assign(out[k]||{}, {}); v.forEach(r=>{ if(r&&r.name) out[k][r.name]=+r.v; });
-    } else if(v && typeof v==='object' && known(k)){
-      const flat={}; let got=false;
-      Object.keys(v).forEach(kk=>{ if(typeof v[kk]==='number'){ flat[kk]=v[kk]; got=true; } });
-      if(got) out[k]=Object.assign(out[k]||{}, flat);
-    } else if(typeof v==='number'){
+    if(Array.isArray(v)){ out[k]={}; v.forEach(r=>{ if(r&&r.name) out[k][r.name]=+r.v; }); }
+    else if(typeof v==='number'){
       C.forEach(x=>{ if(x.cands.some(c=>c.name===k)){ out[x.county]=out[x.county]||{}; out[x.county][k]=v; } });
     }
   });
@@ -702,12 +696,8 @@ function loadLS(){
   S.councils=S.councils||{};
 }
 async function loadFile(){
-  // 資料來源：本地跑→同目錄；GitHub Pages→raw 的 data 分支（不受 Pages 10 builds/小時限制與 CDN 10 分鐘快取影響）
-  const DATA_URL = /github\.io$/.test(location.hostname)
-    ? 'https://raw.githubusercontent.com/tmnfjk6m-max/tw-2026-vote-board/data/vote_data.json'
-    : 'vote_data.json';
   try{
-    const r=await fetch(DATA_URL+'?t='+Date.now(),{cache:'no-store'});
+    const r=await fetch('vote_data.json?t='+Date.now(),{cache:'no-store'});
     if(!r.ok) throw 0;
     const j=await r.json();
     // E-059：來源全 0 時不套用，避免把「尚未開票」誤顯示成真實 0 票
@@ -718,24 +708,12 @@ async function loadFile(){
       $('msg').textContent='開票中：來源目前回報 0 票，尚未套用（避免誤判為真實 0 票）';
       render(true); return;
     }
-    // 議員尚未公布時清空舊值，避免沿用上一版殘留數字
-    const meta=j.__meta||{};
-    if(meta.council==='ok' && j.councils && typeof j.councils==='object') S.councils=j.councils;
-    else if(meta.council && meta.council!=='ok') S.councils={};
-    else if(j.councils && typeof j.councils==='object') S.councils=j.councils;
+    if(j.councils && typeof j.councils==='object') S.councils=j.councils;
     S.counties=normalize(j); if(j.__ref) S.ref=j.__ref;
-    S.meta=meta;
+    S.meta=j.__meta||null;
     S.ts=new Date().toLocaleString('zh-TW',{hour12:false});
     STORE.setItem(LS,JSON.stringify(S)); render(true);
-    let st='已讀取 '+(meta.source||'vote_data.json');
-    if(meta.updated_at){
-      const et=new Date(meta.updated_at);
-      const age=Math.round((Date.now()-et.getTime())/60000);
-      st+=' · 來源更新 '+et.toLocaleTimeString('zh-TW',{hour12:false});
-      if(age>5) st+='（已落後 '+age+' 分鐘，來源可能暫停）';
-    }
-    if(meta.council==='pending') st+=' · 議員票數尚未公布';
-    $('msg').textContent=st+' · 每 20 秒自動更新';
+    $('msg').textContent='已讀取 vote_data.json';
   }catch(e){}
 }
 $('toggle').onclick=()=>{ const b=$('body'); b.hidden=!b.hidden; $('toggle').textContent=b.hidden?'匯入面板':'收起面板'; };
@@ -792,5 +770,113 @@ loadLS(); render(false); loadFile(); loadNews();
 setInterval(()=>{ loadFile(); loadNews(); },20000);
 
 </script>
+
+<script>
+/* 同頁雙語：頁首「繁／简」切換，就地轉換、不重新載入；記住上次選擇 */
+(function(){
+  var ZH = {"終":"终","門":"门","紅":"红","啓":"启","楊":"杨","閎":"闳","視":"视","預":"预","輪":"轮","喬":"乔","並":"并","鍠":"锽","詮":"诠","靈":"灵","檢":"检","狀":"状","鋐":"𬭎","夾":"夹","彥":"彦","懷":"怀","執":"执","夠":"够","熱":"热","測":"测","網":"网","東":"东","續":"续","換":"换","紀":"纪","輕":"轻","貽":"贻","鄒":"邹","當":"当","韓":"韩","於":"于","賚":"赉","縣":"县","數":"数","須":"须","範":"范","劉":"刘","確":"确","參":"参","廢":"废","書":"书","沒":"没","將":"将","寳":"宝","競":"竞","躍":"跃","戰":"战","見":"见","鈞":"钧","職":"职","獨":"独","實":"实","剛":"刚","願":"愿","陞":"升","樺":"桦","輸":"输","賴":"赖","親":"亲","欽":"钦","冪":"幂","纘":"缵","勞":"劳","璿":"璇","張":"张","莊":"庄","贊":"赞","單":"单","檉":"柽","彈":"弹","堅":"坚","誌":"志","說":"说","複":"复","檻":"槛","據":"据","瑩":"莹","爭":"争","變":"变","牆":"墙","頻":"频","謙":"谦","韻":"韵","凱":"凯","園":"园","絲":"丝","顗":"𫖮","廣":"广","禎":"祯","閔":"闵","寫":"写","勛":"勋","綠":"绿","餘":"余","屆":"届","風":"风","環":"环","時":"时","灣":"湾","態":"态","採":"采","飛":"飞","憲":"宪","顏":"颜","綉":"绣","鈺":"钰","淨":"净","雙":"双","寶":"宝","調":"调","敗":"败","詒":"诒","強":"强","驊":"骅","譚":"谭","貼":"贴","絢":"绚","條":"条","熒":"荧","螢":"萤","齊":"齐","萬":"万","動":"动","禕":"祎","隨":"随","蘇":"苏","藝":"艺","塊":"块","礙":"碍","與":"与","聰":"聪","員":"员","聖":"圣","題":"题","純":"纯","儲":"储","藍":"蓝","盡":"尽","漍":"𬇹","勢":"势","業":"业","結":"结","區":"区","馬":"马","讓":"让","歐":"欧","爾":"尔","應":"应","樑":"梁","徹":"彻","漢":"汉","濤":"涛","義":"义","處":"处","棟":"栋","審":"审","轄":"辖","韋":"韦","準":"准","駿":"骏","學":"学","聯":"联","曄":"晔","機":"机","興":"兴","譽":"誉","總":"总","釋":"释","識":"识","壇":"坛","該":"该","碩":"硕","團":"团","隊":"队","還":"还","築":"筑","驚":"惊","宂":"冗","轉":"转","陽":"阳","財":"财","呂":"吕","瑤":"瑶","舉":"举","讀":"读","誼":"谊","個":"个","饒":"饶","勻":"匀","龔":"龚","灃":"沣","開":"开","巖":"岩","進":"进","羣":"群","選":"选","黃":"黄","堯":"尧","闕":"阙","顧":"顾","軍":"军","辦":"办","經":"经","瀅":"滢","煇":"𪸩","約":"约","體":"体","認":"认","煥":"焕","趙":"赵","鄧":"邓","曆":"历","鐘":"钟","僅":"仅","禮":"礼","賓":"宾","黨":"党","對":"对","額":"额","覺":"觉","雲":"云","億":"亿","鋒":"锋","閱":"阅","鉦":"钲","頭":"头","蔣":"蒋","賜":"赐","獲":"获","頡":"颉","姍":"姗","匯":"汇","陸":"陆","維":"维","訊":"讯","煙":"烟","綺":"绮","報":"报","詔":"诏","發":"发","瑋":"玮","圍":"围","鄉":"乡","豐":"丰","諭":"谕","憶":"忆","國":"国","為":"为","閻":"阎","艷":"艳","綱":"纲","錯":"错","簡":"简","頤":"颐","輝":"辉","栢":"柏","啟":"启","決":"决","貴":"贵","楓":"枫","諾":"诺","連":"连","祿":"禄","貿":"贸","馮":"冯","穎":"颖","蘭":"兰","項":"项","議":"议","鈴":"铃","記":"记","盧":"卢","瑪":"玛","腳":"脚","靜":"静","榮":"荣","臺":"台","謝":"谢","顯":"显","錫":"锡","齡":"龄","樂":"乐","倫":"伦","蓮":"莲","設":"设","騏":"骐","璽":"玺","麗":"丽","類":"类","暉":"晖","獻":"献","寬":"宽","葉":"叶","轅":"辕","場":"场","崢":"峥","內":"内","綾":"绫","現":"现","滿":"满","崗":"岗","畢":"毕","愛":"爱","載":"载","滄":"沧","騰":"腾","羅":"罗","錢":"钱","計":"计","倉":"仓","緯":"纬","崑":"昆","請":"请","詳":"详","鑑":"鉴","眾":"众","陳":"陈","兒":"儿","燈":"灯","楨":"桢","孫":"孙","贏":"赢","軒":"轩","亂":"乱","繳":"缴","會":"会","韜":"韬","櫻":"樱","頂":"顶","錠":"锭","聲":"声","導":"导","則":"则","檔":"档","勝":"胜","鎖":"锁","納":"纳","彙":"汇","聞":"闻","圖":"图","來":"来","淵":"渊","錦":"锦","鴻":"鸿","諺":"谚","許":"许","昇":"升","吳":"吴","標":"标","鳳":"凤","儀":"仪","錄":"录","暘":"旸","蕭":"萧","鶴":"鹤","慶":"庆","華":"华","鵬":"鹏","錡":"锜","搶":"抢","愷":"恺","補":"补","揚":"扬","異":"异","詩":"诗","紹":"绍","詢":"询","幾":"几","紘":"纮","瓊":"琼","湯":"汤","負":"负","評":"评","樹":"树","煒":"炜","減":"减","鍾":"钟","勳":"勋","鄭":"郑","貫":"贯","統":"统","璦":"瑷","誤":"误","資":"资","綿":"绵","軾":"轼","謀":"谋","詠":"咏","璉":"琏","偉":"伟","夢":"梦","潔":"洁","乾":"干","綸":"纶","長":"长","臨":"临","過":"过","燦":"灿","亞":"亚","頓":"顿","澤":"泽","峯":"峰","曉":"晓","達":"达","濟":"济","併":"并","拋":"抛","鎮":"镇","權":"权","頁":"页","傳":"传","順":"顺","論":"论","畫":"画","賢":"贤","燁":"烨","語":"语","銨":"铵","嶢":"峣","號":"号","倖":"幸","龍":"龙","薈":"荟","領":"领","電":"电","蒼":"苍","傑":"杰","組":"组","銘":"铭","無":"无","馭":"驭","誠":"诚","輔":"辅","貞":"贞"};
+  var KEY = 'voteboard-lang';
+  var ATTR = ['alt','title','placeholder','aria-label','content'];
+  var SKIP = /^(SCRIPT|STYLE|NOSCRIPT)$/;
+  var store = new Map();   /* textNode -> 繁體原文 */
+  var aStore = new Map();  /* element  -> {attr: 繁體原文} */
+  var tTitle = document.title;
+  var mode = 'hant', tm = null;
+
+  function conv(s){ return s.replace(/[\u4e00-\u9fa5]/g, function(c){ return ZH[c] || c; }); }
+
+  function convertAll(root){
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false), n, list = [];
+    while ((n = w.nextNode())){
+      if (!n.nodeValue || !/[\u4e00-\u9fa5]/.test(n.nodeValue)) continue;
+      if (n.parentNode && SKIP.test(n.parentNode.nodeName)) continue;
+      list.push(n);
+    }
+    list.forEach(function(t){
+      if (!store.has(t)) store.set(t, t.nodeValue);
+      var o = store.get(t);
+      if (t.nodeValue !== conv(o)) t.nodeValue = conv(o);
+    });
+    (root.querySelectorAll ? root.querySelectorAll('*') : []).forEach(function(el){
+      ATTR.forEach(function(a){
+        var v = el.getAttribute(a);
+        if (!v || !/[\u4e00-\u9fa5]/.test(v)) return;
+        var m = aStore.get(el) || {};
+        if (!(a in m)) m[a] = v;
+        aStore.set(el, m);
+        el.setAttribute(a, conv(m[a]));
+      });
+    });
+  }
+
+  function restoreAll(){
+    store.forEach(function(v, k){ k.nodeValue = v; });
+    aStore.forEach(function(m, el){ for (var a in m) el.setAttribute(a, m[a]); });
+    store.clear(); aStore.clear();
+  }
+
+  function paint(){
+    var sw = document.getElementById('langSw');
+    if (sw) {
+      Array.prototype.forEach.call(sw.querySelectorAll('button'), function(b){
+        var on = b.getAttribute('data-lang') === (mode === 'hans' ? 'zh-Hans' : 'zh-Hant');
+        b.className = on ? 'on' : '';
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    document.documentElement.lang = (mode === 'hans' ? 'zh-Hans' : 'zh-Hant');
+    document.title = (mode === 'hans' ? conv(tTitle) : tTitle);
+  }
+
+  function setMode(m, persist){
+    mode = m;
+    if (m === 'hans') convertAll(document.body || document.documentElement);
+    else restoreAll();
+    paint();
+    if (persist !== false) {
+      try { localStorage.setItem(KEY, m); } catch(e){}
+      try {
+        var u = new URL(location.href);
+        u.searchParams.set('lang', m === 'hans' ? 'zh-Hans' : 'zh-Hant');
+        history.replaceState(null, '', u.toString());
+      } catch(e){}
+    }
+  }
+
+  var first = null;
+  try { first = localStorage.getItem(KEY); } catch(e){}
+  if (first !== 'hans' && first !== 'hant') {
+    var q = new URLSearchParams(location.search).get('lang');
+    if (q) first = /hans|cn|sg/i.test(q) ? 'hans' : 'hant';
+    else first = /^zh(-|_)?(cn|sg|hans)/i.test(navigator.language || '') ? 'hans' : 'hant';
+  }
+
+  function boot(){
+    var sw = document.getElementById('langSw');
+    if (sw) sw.addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('button') : null;
+      if (!b) return;
+      setMode(b.getAttribute('data-lang') === 'zh-Hans' ? 'hans' : 'hant');
+    });
+    setMode(first, false);
+    /* 一律監看：不論一開始是繁或简，之後切换或 60 秒資料更新都能跟上 */
+    new MutationObserver(function(list){
+      if (mode !== 'hans') return;
+      list.forEach(function(m){
+        if (m.type === 'characterData' && store.has(m.target) && m.target.nodeValue !== conv(store.get(m.target)))
+          store.set(m.target, m.target.nodeValue);
+      });
+      clearTimeout(tm);
+      tm = setTimeout(function(){ if (mode === 'hans') convertAll(document.body || document.documentElement); }, 80);
+    }).observe(document.body, {childList:true, subtree:true, characterData:true});
+    window.addEventListener('load', function(){
+      if (mode === 'hans') convertAll(document.body || document.documentElement);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+
 </body>
 </html>

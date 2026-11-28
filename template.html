@@ -375,6 +375,7 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
       <li>議員候選人名單、號次、選區與肖像：<a href="https://elections.olc.tw/" target="_blank" rel="noopener">選舉黃頁</a>（olc.tw）轉載之中選會候選人登記資料；登記照即候選人報名時所繳照片，非另行合成</li>
       <li>候選人肖像：維基百科／Wikimedia Commons 公開授權圖檔，及新聞媒體、候選人公開社群頁面之公開照片，僅供候選人身分辨識，不作商業使用；無法取得者以政黨色與姓名首字代之。肖像若有誤植或當事人要求移除，回報即下架</li>
       <li>公投案號：第 22 案（依中選會計票網站標示）；主文全文以中選會投票公報為準</li>
+      <li>交叉校對／參考（非計票依據）：民視新聞「2026 九合一大選看民視」即時開票 — <a href="https://topic.ftvnews.com.tw/2026election/index2" target="_blank" rel="noopener">topic.ftvnews.com.tw/2026election/index2</a>。該頁僅呈現「部分領先者」（以直轄市為主的領先候選人），非全量計票；本頁票數一律以 ETtoday 東森即時開票（各家電視台報票）為主源，民視僅用於交叉比對差異，不以其數字補值或改寫任何票數，最終結果以中選會公告為準</li>
     </ul>
     <p class="disc">
       本頁為公開資訊的視覺化彙整工具，<b>不是官方計票系統</b>，不代表任何政黨、候選人或公投立場，亦不做勝負預測、民調推估或政治評論。
@@ -618,6 +619,8 @@ function render(animate){
   paintRef();
   $('status').textContent = S.ts
     ? '已套用資料・更新 '+S.ts+(S.meta&&S.meta.source?'（來源：'+S.meta.source+'；'+(S.meta.ts||'')+'）':'')+
+      (S.meta&&S.meta.ftv_gate&&S.meta.ftv_gate.state==='live'&&S.meta.conflict_count>0
+        ? '；民視交叉校對：'+S.meta.conflict_count+' 處差異（參考，非計票依據）' : '')+
       '｜縣市長 '+total+' 位、議員 '+ctotal+' 位有票數；排序＝'+(SORT==='v'?'票數降冪':'號次')
     : '尚未取得開票數字；「—」代表官方尚未公布。本頁不會自行推估或填入任何數字。';
 }
@@ -651,20 +654,11 @@ function buildIndex(){
 $('refCase').textContent=REF.case; $('refTopic').textContent=REF.topic; $('refNote').textContent=REF.note;
 
 function normalize(obj){
-  // 支援三種形狀：
-  //  ① {縣市: [{name,v}]}       ② {縣市: {姓名:票數}}（vote_data.json 實體）
-  //  ③ {姓名: 票數}（扁平，需反查縣市）
   const out={};
-  const known=k=>C.some(x=>x.county===k);
-  Object.keys(obj||{}).forEach(k=>{
+  Object.keys(obj).forEach(k=>{
     const v=obj[k];
-    if(Array.isArray(v)){
-      out[k]=Object.assign(out[k]||{}, {}); v.forEach(r=>{ if(r&&r.name) out[k][r.name]=+r.v; });
-    } else if(v && typeof v==='object' && known(k)){
-      const flat={}; let got=false;
-      Object.keys(v).forEach(kk=>{ if(typeof v[kk]==='number'){ flat[kk]=v[kk]; got=true; } });
-      if(got) out[k]=Object.assign(out[k]||{}, flat);
-    } else if(typeof v==='number'){
+    if(Array.isArray(v)){ out[k]={}; v.forEach(r=>{ if(r&&r.name) out[k][r.name]=+r.v; }); }
+    else if(typeof v==='number'){
       C.forEach(x=>{ if(x.cands.some(c=>c.name===k)){ out[x.county]=out[x.county]||{}; out[x.county][k]=v; } });
     }
   });
@@ -702,12 +696,8 @@ function loadLS(){
   S.councils=S.councils||{};
 }
 async function loadFile(){
-  // 資料來源：本地跑→同目錄；GitHub Pages→raw 的 data 分支（不受 Pages 10 builds/小時限制與 CDN 10 分鐘快取影響）
-  const DATA_URL = /github\.io$/.test(location.hostname)
-    ? 'https://raw.githubusercontent.com/tmnfjk6m-max/tw-2026-vote-board/data/vote_data.json'
-    : 'vote_data.json';
   try{
-    const r=await fetch(DATA_URL+'?t='+Date.now(),{cache:'no-store'});
+    const r=await fetch('vote_data.json?t='+Date.now(),{cache:'no-store'});
     if(!r.ok) throw 0;
     const j=await r.json();
     // E-059：來源全 0 時不套用，避免把「尚未開票」誤顯示成真實 0 票
@@ -718,24 +708,12 @@ async function loadFile(){
       $('msg').textContent='開票中：來源目前回報 0 票，尚未套用（避免誤判為真實 0 票）';
       render(true); return;
     }
-    // 議員尚未公布時清空舊值，避免沿用上一版殘留數字
-    const meta=j.__meta||{};
-    if(meta.council==='ok' && j.councils && typeof j.councils==='object') S.councils=j.councils;
-    else if(meta.council && meta.council!=='ok') S.councils={};
-    else if(j.councils && typeof j.councils==='object') S.councils=j.councils;
+    if(j.councils && typeof j.councils==='object') S.councils=j.councils;
     S.counties=normalize(j); if(j.__ref) S.ref=j.__ref;
-    S.meta=meta;
+    S.meta=j.__meta||null;
     S.ts=new Date().toLocaleString('zh-TW',{hour12:false});
     STORE.setItem(LS,JSON.stringify(S)); render(true);
-    let st='已讀取 '+(meta.source||'vote_data.json');
-    if(meta.updated_at){
-      const et=new Date(meta.updated_at);
-      const age=Math.round((Date.now()-et.getTime())/60000);
-      st+=' · 來源更新 '+et.toLocaleTimeString('zh-TW',{hour12:false});
-      if(age>5) st+='（已落後 '+age+' 分鐘，來源可能暫停）';
-    }
-    if(meta.council==='pending') st+=' · 議員票數尚未公布';
-    $('msg').textContent=st+' · 每 20 秒自動更新';
+    $('msg').textContent='已讀取 vote_data.json';
   }catch(e){}
 }
 $('toggle').onclick=()=>{ const b=$('body'); b.hidden=!b.hidden; $('toggle').textContent=b.hidden?'匯入面板':'收起面板'; };
