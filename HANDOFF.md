@@ -1,45 +1,41 @@
-# 交接：2026 九合一開票匯總（v5／保守當選推算）
+# 交接：2026 九合一開票匯總（v7／縣市長＋議員分區）
 
-> 2026-11-28｜交接碼見 register 回報｜目錄 `~/DoubaoWork/chats/2026-11-28/new-chat-37`
+> 2026-11-28｜目錄 `~/DoubaoWork/chats/2026-11-28/new-chat-42`（源碼自 new-chat-37 接手）
 
 ## 線上
 - 繁：https://tmnfjk6m-max.github.io/tw-2026-vote-board/
-- 簡：https://tmnfjk6m-max.github.io/tw-2026-vote-board/zh-hans/
-- 倉庫 https://github.com/tmnfjk6m-max/tw-2026-vote-board ｜Release v1.3.0
+- 簡：https://tmnfjk6m-max.github.io/tw-2026-vote-board/zh-hans/ （0 秒轉址到 `?lang=zh-Hans`，同頁切換）
+- 倉庫 https://github.com/tmnfjk6m-max/tw-2026-vote-board
 
-## 本版改動
-1. 新增「選舉目標」區塊：縣市長 22 席（每縣市 1 人、最高票）、議員 919 席（直轄 381＋縣市 538、複數選區取前 N）、村里長 7,780 席（每里 1 人）、公投 1 案（單一結果）；另註鄉鎮市長及區長 204、代表 2,126。
-2. 22 縣市議員應選名額表（合計 919，已核對算術）。議員候選人數各縣市未取得可靠來源，僅註明「依中選會名單公告」——不填假數。
-3. 標題「全國性公民投票」→「公民投票」（對大陸讀者友善）。
-4. 簡體版 `zh-hans/index.html`，用 `zhconv` 轉換；header 有繁↔簡切換鈕。
+## 本版改動（v7）
+1. **新增「議員」獨立區塊**，放在「縣・市」之後、開票資料面板之前；縣市長區塊完全不動。兩區各自有索引 chips 與「全部展開」，互不混合。
+2. 議員資料：22 縣市、**221 個選區、1,493 位候選人**，卡片含號次、姓名、政黨、**每人一張中選會候選人登記照**（1493/1493 全數有圖，24MB，長邊 300px、JPEG q70）。
+3. 議員卡依「選區」分組（第01選區…依號次排序、候選人依號次排序），縣市卡預設收合，可點開；支援 `#m-臺北市` 錨點自動展開。
+4. 票數可匯入：`{"councils":{"臺北市":{"第03選區[區域]":{"許淑華":12345}}}}`，與原本縣市長格式可同時貼；`vote_data.json` 亦支援 `councils` 鍵。
+5. 選舉目標區塊補上「本頁已載入 1,493 位議員候選人」，footer 增加肖像來源。
 
-## 簡體版產生的坑（勿踩）
-- 圖片檔名含中文字（如 `img/臺北_2_林志成.jpg`），直接全文轉換會把 臺→台 弄壞路徑 → 必須先把 `img/*.jpg` 與 `vote_data.json` 乙太佔位保護，轉完再還原，並加 `../` 前綴（簡版在子目錄）。
-- 屬性值若為路徑類（http、.html、./）不轉，其餘（如 data-*、aria）照轉。
+## 資料來源與抓法（重要）
+- 名單／號次／選區／肖像：選舉黃頁 `https://elections.olc.tw`
+  - 根：直轄市議員 `99c5bedb-7a1e-4cd9-a76a-bd2c4b9daf56`、縣市議員 `aea28ee4-7a4f-4272-974a-1dc2f11cf23f`
+  - 樹：`/api/elections/index/<根id>` → 縣市 → 選區
+  - 候選人：`/api/elections/candidates/<選區id>`（含 name/party/no/image/gender/birth）
+  - 必須帶 `User-Agent`，否則 403；單請求 13–24 秒，**要並行**（10 条线程，221 選區約 8 分鐘）
+- 肖像：API 給 `https://elections.olc.tw/img/<path>.jpg` 是 404，**實際要改成 `/media/<path>.jpg`**；下載後 `sips -Z 300 -s formatOptions 70` 壓縮。
+- 檔名 `img/mc/<縣市碼>_<選區序>_<號次>.jpg`，全 ASCII（避免簡體轉換破壞路徑）。**雲林縣多名候選人無號次** → 檔名會撞，故用 `mc_map.json`（`縣市|選區|姓名 → 檔名`）定位，重跑請先讀它。
 
 ## 指令
-- 繁：`python3 build.py` → `bash sync_github.sh "訊息"`（會自動帶上 zh-hans 與 HANDOFF.md）
-- 簡：改完繁版後重跑 zhconv 產 `zh-hans/index.html`（腳本邏輯見上，勿只改其中一版）
-- 升版：`gh release create vX.Y.Z --title ... --notes ...`
+```
+cd ~/DoubaoWork/chats/2026-11-28/new-chat-42
+python3 build_council_data.py   # 由 olc_council.json + mc_map.json 產 data_council.json
+python3 build.py                # 注入 DATA（縣市長 + councils）
+python3 build_bilingual.py      # 同頁繁簡
+bash sync_github.sh "訊息"       # 複製 index.html/img/資料檔到 /tmp/ghpub 並推送
+```
 
-## 仍未完成
-- 官網「豆有絕活」投稿缺姓名／手機／豆包工作 UID。
-- 抖音第三話題 `#自从我开始用豆包工作` 未綁真話題。
-- 魏造文無肖像（80/81）；花蓮縣選舉人數「—」。
-- 各縣市議員「候選人數」無可靠來源。
+## 已知限制／未完成
+- **各議員選區的「應選名額」尚未取得**（只有縣市總額 919 席），所以議員卡不做「當選」判定，只顯示票數與得票率；要判定需再抓中選會各選區應選名額。
+- 縣市長：魏造文無肖像（80/81）；花蓮縣選舉人數顯示「—」。
+- 議員票數目前無自動來源（中選會計票網站無公開 JSON 時），靠手動／vote_data.json 匯入。
 
 ## 原則
 繁體為主、另出簡體；票數不得捏造；卡片排序只反映票數或號次，非當選門檻、非背書；每版附 repo＋Release。
-
-## v4 追加（2026-11-28 晚）
-- 新增「最新消息」新聞牆（在六都之前），讀 `news_data.json`（60 秒輪詢）；格式 `{"items":[{"t":"21:40","county":"臺北市","name":"蔣萬安","type":"win","text":"...","src":"https://..."}]}`，type 可為 `win`／`concede`。
-- 被標 `win` 的候選人：卡片 `box-shadow` 金框、頭像金環、姓名後加「👑 宣布當選」；`concede` 加「宣布敗選」灰標。
-- 頁面明示：自行宣布≠中選會公告，只轉述並附原始連結，不代為判定。
-- 實測：灌入 2 筆測試宣佈後，DOM 出現 1 張 `cand won`、新聞列表 2 列含來源連結。
-- 簡體版改由 `build_hans.py` 產生（新增保護 `news_data.json`），勿手改 `zh-hans/index.html`。
-
-## v5 追加
-- 卡片自動判定：`L > (electorate − sum)` 才標「✓ 票數已鎖定」並套金框（class `cand locked`）。單一席次（縣市長）適用。
-- 公投：`y > n + rest` → 確定通過；`n > y + rest` → 確定不通過；否則「尚未確定」；rest = 門檻×4 −（同意+不同意）。
-- 頁面已寫明：中選會沒有提前宣布當選的公式，此為數學推算，最終以公告為準。
-- 實測：灌 200 萬票 → 正確標記；公投 420 萬 vs 90 萬（差距在未開票可及範圍）→ 顯示尚未確定。

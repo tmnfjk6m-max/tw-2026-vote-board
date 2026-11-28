@@ -106,6 +106,32 @@ h1 span{color:var(--gold)}
 .num span{font-size:10px;color:var(--dim)}
 .zero{color:#5c6b8c}
 
+/* ── 議員區（獨立於縣市長，依選區分組） ── */
+.clist{display:flex;flex-direction:column;gap:12px}
+.ccounty{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;scroll-margin-top:112px;min-width:0}
+.ccounty .ch{padding:11px 13px;display:flex;justify-content:space-between;align-items:center;gap:8px;
+             border-bottom:1px solid var(--line);cursor:pointer}
+.ccounty .ch h3{font-size:15.5px;font-weight:800;line-height:1.2}
+.ccounty .ch .meta{font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ccounty .ch .caret{font-size:11px;color:var(--dim);margin-left:6px;transition:transform .2s}
+.ccounty.open .ch .caret{transform:rotate(180deg)}
+.ccounty:not(.open) .cbody{display:none}
+.cbody{padding:10px 12px 12px;display:flex;flex-direction:column;gap:11px}
+.carea{border-top:1px dashed var(--line);padding-top:9px}
+.carea:first-child{border-top:0;padding-top:0}
+.carea .ah{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.carea .ah b{font-size:12.5px;font-weight:700;color:var(--txt)}
+.carea .ah span{font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(216px,1fr));gap:5px;min-width:0}
+.mgrid>*{min-width:0}
+.cand.sm{grid-template-columns:32px minmax(0,1fr) auto;gap:8px;padding:5px 7px}
+.cand.sm .ph{width:32px;height:32px;font-size:12px}
+.cand.sm .nm{font-size:12.5px}
+.cand.sm .pt{font-size:10px}
+.cand.sm .num{min-width:44px}
+.cand.sm .num b{font-size:12px}
+.cand.sm .no{min-width:13px;font-size:9px;margin-right:4px}
+
 /* ── 資料面板 ── */
 .panel{margin:24px 0 6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px}
 .panel .ph2{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
@@ -146,6 +172,16 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
   .grid6,.grid16{grid-template-columns:1fr;gap:10px}
   .county{scroll-margin-top:132px}
   .county:not(.open) .cands{display:none}
+  .ccounty:not(.open) .cbody{display:none}
+  .ccounty{scroll-margin-top:132px}
+  .ccounty .ch{flex-wrap:wrap;row-gap:2px}
+  .ccounty .ch .meta{white-space:normal;text-align:left}
+  .mgrid{grid-template-columns:1fr}
+  .cand.sm{grid-template-columns:38px minmax(0,1fr) auto;padding:7px 8px}
+  .cand.sm .ph{width:38px;height:38px}
+  .cand.sm .nm{font-size:14px}
+  .cand.sm .pt{font-size:10.8px}
+  .cand.sm .num b{font-size:14px}
   .cands{padding:7px 8px 8px;gap:6px}
   .cand{grid-template-columns:42px minmax(0,1fr) auto;padding:8px}
   .ph{width:42px;height:42px}
@@ -239,7 +275,7 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
     <div class="gcards"><div class="gcard"><div class="gt">縣市長</div><div class="gv">22<small>席</small></div><div class="gd">每縣市 1 人｜最高票當選｜單一席次</div></div><div class="gcard"><div class="gt">直轄市・縣市議員</div><div class="gv">919<small>席</small></div><div class="gd">直轄市 381／縣市 538｜複數選區，依票數取前 N 名</div></div><div class="gcard"><div class="gt">村里長</div><div class="gv">7,780<small>席</small></div><div class="gd">每里 1 人｜最高票當選｜單一席次</div></div><div class="gcard"><div class="gt">公民投票</div><div class="gv">1<small>案</small></div><div class="gd">單一結果：通過或不通過</div></div></div>
     <p class="rule" style="margin-top:12px">縣市長、村里長為單一席次，票數最高者當選；<b>議員採複數選區</b>，各選區依票數取「應選名額」前幾名，所以同一縣市會有數十位候選人、多人同時當選。另有鄉鎮市長及原住民區長 204 席、鄉鎮市民代表及區民代表 2,126 席。卡片排序只是把票數高的往上移，方便閱讀，<b>不代表當選門檻</b>。</p>
     <div class="gtable"><div class="srow"><span>臺北市</span><b>61</b></div><div class="srow"><span>新北市</span><b>68</b></div><div class="srow"><span>桃園市</span><b>65</b></div><div class="srow"><span>臺中市</span><b>65</b></div><div class="srow"><span>臺南市</span><b>57</b></div><div class="srow"><span>高雄市</span><b>65</b></div><div class="srow"><span>基隆市</span><b>32</b></div><div class="srow"><span>宜蘭縣</span><b>34</b></div><div class="srow"><span>新竹縣</span><b>37</b></div><div class="srow"><span>新竹市</span><b>35</b></div><div class="srow"><span>苗栗縣</span><b>38</b></div><div class="srow"><span>彰化縣</span><b>55</b></div><div class="srow"><span>南投縣</span><b>37</b></div><div class="srow"><span>雲林縣</span><b>45</b></div><div class="srow"><span>嘉義縣</span><b>37</b></div><div class="srow"><span>嘉義市</span><b>23</b></div><div class="srow"><span>屏東縣</span><b>55</b></div><div class="srow"><span>臺東縣</span><b>30</b></div><div class="srow"><span>花蓮縣</span><b>33</b></div><div class="srow"><span>澎湖縣</span><b>19</b></div><div class="srow"><span>金門縣</span><b>19</b></div><div class="srow"><span>連江縣</span><b>9</b></div></div>
-    <p class="note" style="margin-top:8px">上表為各縣市議員應選名額（合計 919 席，直轄市 381＋縣市 538）；各縣市議員候選人數依中選會候選人名單公告為準。</p>
+    <p class="note" style="margin-top:8px">上表為各縣市議員應選名額（合計 919 席，直轄市 381＋縣市 538）。本頁另載入 22 縣市、1,493 位議員候選人（依選區分組，見下方「議員」區塊）。</p>
   </section>
   <div class="sec"><h2>公民投票</h2><span class="hint">同意票達 1/4 且多於不同意票始通過</span></div>
   <section class="ref">
@@ -284,6 +320,14 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
   <div class="sec"><h2>縣・市</h2><span class="hint">16 個縣市長選區</span></div>
   <div class="grid16" id="rest"></div>
 
+  <div class="sec" id="secCouncil"><h2>議員</h2><span class="hint">直轄市・縣市議員 919 席｜複數選區，各選區取應選名額前 N 名</span></div>
+  <p class="rule" style="margin:2px 0 8px">與縣市長分開列出：上區是縣市長，本區是議員；議員再依「選區」分組，同一選區多人同時當選，卡片排序僅為號次，非當選順序。票數未開出前一律顯示「—」。</p>
+  <div class="tools">
+    <div class="index" id="indexC"></div>
+    <button class="mini" id="allBtnC">全部展開</button>
+  </div>
+  <div class="clist" id="councilHost"></div>
+
   <section class="panel">
     <div class="ph2">
       <h2>開票資料</h2>
@@ -296,8 +340,9 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
     <div id="body" hidden>
       <p>新聞牆：把 <code>news_data.json</code> 放同目錄（格式見 repo 內範例），宣布訊息會即時出現在「最新消息」並在頭像上加金框與皇冠。</p>
       <p>① 貼上 JSON：<code>{"臺北市":[{"name":"蔣萬安","v":123456}]}</code>，亦接受 <code>{"蔣萬安":123456}</code>。<br>
-         ② 每行「姓名 票數」，行首可加縣市。<br>
-         ③ 把 <code>vote_data.json</code> 放同資料夾，開頁自動讀取（開票後每 60 秒輪詢）。</p>
+         ② 議員票數另用巢狀格式：<code>{"councils":{"臺北市":{"第03選區[區域]":{"許淑華":12345}}}}</code>，可與①同時貼。<br>
+         ③ 每行「姓名 票數」，行首可加縣市。<br>
+         ④ 把 <code>vote_data.json</code> 放同資料夾，開頁自動讀取（開票後每 60 秒輪詢）。</p>
       <textarea id="ta" placeholder='{"臺北市":[{"name":"蔣萬安","v":0}]}　或　蔣萬安 123456'></textarea>
       <div class="row">
         <button class="mini primary" id="imp">匯入並套用</button>
@@ -315,6 +360,7 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
     <ul>
       <li>計票（權威）：中選會 115 年計票資訊查詢網站 — <a href="https://vote.cec.gov.tw/2026-local/zh-TW/indexP.html" target="_blank" rel="noopener">地方公職人員選舉</a>／<a href="https://vote.cec.gov.tw/2026-ref/zh-TW/indexP.html" target="_blank" rel="noopener">全國性公民投票</a></li>
       <li>候選人名單、號次、選舉人數：中選會公告之候選人名單與各縣市選舉結果表（經維基百科 2026 年直轄市長及縣市長選舉條目整理）</li>
+      <li>議員候選人名單、號次、選區與肖像：<a href="https://elections.olc.tw/" target="_blank" rel="noopener">選舉黃頁</a>（olc.tw）轉載之中選會候選人登記資料；登記照即候選人報名時所繳照片，非另行合成</li>
       <li>候選人肖像：維基百科／Wikimedia Commons 公開授權圖檔，及新聞媒體、候選人公開社群頁面之公開照片，僅供候選人身分辨識，不作商業使用；無法取得者以政黨色與姓名首字代之。肖像若有誤植或當事人要求移除，回報即下架</li>
       <li>公投案號：第 22 案（依中選會計票網站標示）；主文全文以中選會投票公報為準</li>
     </ul>
@@ -333,7 +379,7 @@ const LS = 'vote115_state_v1';
 const MQ = window.matchMedia('(max-width:720px)');
 const STORE = localStorage;
 const REDUCE = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-let S = { counties:{}, ref:{yes:null,no:null}, ts:null };
+let S = { counties:{}, councils:{}, ref:{yes:null,no:null}, ts:null };
 let ALLOPEN = false, SORT = 'no', USER_SORT = false;
 const N = {};   // county -> {box, els, nums, data}
 
@@ -383,6 +429,79 @@ function fillHost(hostId, list){
   });
 }
 function build(){ fillHost('six', C.slice(0,6)); fillHost('rest', C.slice(6)); }
+
+/* ── 議員：獨立區塊，縣市 → 選區 → 候選人 ── */
+const CC = DATA.councils || [];
+const NC = {};
+const cKey = (county, area, name) => county+'|'+area+'|'+name;
+
+function buildCouncil(){
+  const host=$('councilHost'); if(!host) return;
+  if(!CC.length){ host.innerHTML='<p class="rule">議員候選人資料未載入。</p>'; return; }
+  CC.forEach(x=>{
+    const art=document.createElement('article');
+    art.className='ccounty'; art.id='m-'+x.county;
+    art.innerHTML='<header class="ch"><h3>'+x.county+'</h3>'+
+      '<div class="meta">'+x.kind+' '+x.seats+' 席・候選 '+x.count+' 人<span class="caret">▾</span></div></header>'+
+      '<div class="cbody"></div>';
+    const body=art.querySelector('.cbody'), els={}, nums={};
+    x.areas.forEach(a=>{
+      const wrap=document.createElement('div'); wrap.className='carea';
+      wrap.innerHTML='<div class="ah"><b>'+a.name+'</b><span>'+a.cands.length+' 人</span></div>';
+      const grid=document.createElement('div'); grid.className='mgrid';
+      a.cands.forEach(c=>{
+        const d=document.createElement('div');
+        d.className='cand sm'; d.dataset.n=c.name; d.style.setProperty('--pc', c.color||'#555');
+        d.innerHTML=(c.img
+            ? '<div class="ph"><img src="'+c.img+'" alt="'+c.name+'" loading="lazy" onerror="this.parentNode.textContent=\''+c.name.slice(0,1)+'\'"></div>'
+            : '<div class="ph">'+c.name.slice(0,1)+'</div>')+
+          '<div><div class="nm"><span class="no">'+(c.no||'')+'</span>'+c.name+'</div>'+
+          '<div class="pt">'+c.party+'</div></div>'+
+          '<div class="num"><b class="zero">—</b><span>—</span></div>';
+        grid.appendChild(d);
+        const k=cKey(x.county,a.name,c.name);
+        els[k]=d; nums[k]={b:d.querySelector('.num b'), s:d.querySelector('.num span')};
+      });
+      wrap.appendChild(grid); body.appendChild(wrap);
+    });
+    host.appendChild(art);
+    NC[x.county]={box:body, els, nums, data:x};
+    art.querySelector('.ch').addEventListener('click',()=>art.classList.toggle('open'));
+  });
+  $('indexC').innerHTML = CC.map(x=>'<button class="chip" data-c="'+x.county+'">'+x.county+'</button>').join('');
+  $('indexC').addEventListener('click',e=>{
+    const b=e.target.closest('.chip'); if(!b) return;
+    const el=document.getElementById('m-'+b.dataset.c); if(!el) return;
+    el.classList.add('open'); el.scrollIntoView({block:'start'});
+  });
+  $('allBtnC').onclick=()=>{
+    const anyClosed=[...document.querySelectorAll('.ccounty')].some(el=>!el.classList.contains('open'));
+    document.querySelectorAll('.ccounty').forEach(el=>el.classList.toggle('open',anyClosed));
+    $('allBtnC').textContent = anyClosed?'全部收起':'全部展開';
+  };
+  const openHash=()=>{ const id=decodeURIComponent((location.hash||'').replace('#','')); if(!id) return;
+    const el=document.getElementById(id); if(el) el.classList.add('open'); };
+  window.addEventListener('hashchange',openHash); openHash();
+}
+
+function paintCouncil(){
+  let total=0;
+  CC.forEach(x=>{
+    const n=NC[x.county]; if(!n) return;
+    const m=(S.councils||{})[x.county]||null;
+    x.areas.forEach(a=>{
+      let sum=0, has=false;
+      a.cands.forEach(c=>{ const v=m&&m[a.name]?m[a.name][c.name]:null; if(v!=null){sum+=v;has=true;} });
+      a.cands.forEach(c=>{
+        const cell=n.nums[cKey(x.county,a.name,c.name)], v=m&&m[a.name]?m[a.name][c.name]:null;
+        if(v==null){ cell.b.textContent='—'; cell.s.textContent='—'; cell.b.classList.add('zero'); }
+        else { total++; cell.b.textContent=fmt(v); cell.b.classList.remove('zero');
+               cell.s.textContent=(has&&sum)?(v/sum*100).toFixed(2)+'%':'—'; }
+      });
+    });
+  });
+  return total;
+}
 
 /* FLIP 換位 */
 function flip(box, seq){
@@ -483,9 +602,10 @@ function render(animate){
   C.forEach(x=>{ const m=S.counties[x.county]; if(m) x.cands.forEach(c=>{ if(m[c.name]!=null) has=true; }); });
   if(!USER_SORT && SORT!==(has?'v':'no')){ SORT=has?'v':'no'; syncSeg(); }
   const total=paint(animate!==false);
+  const ctotal=paintCouncil();
   paintRef();
   $('status').textContent = S.ts
-    ? '已套用資料・更新 '+S.ts+'（'+total+' 位候選人有票數；排序＝'+(SORT==='v'?'票數降冪':'號次')+'）'
+    ? '已套用資料・更新 '+S.ts+'（縣市長 '+total+' 位、議員 '+ctotal+' 位有票數；排序＝'+(SORT==='v'?'票數降冪':'號次')+'）'
     : '尚未取得開票數字；「—」代表官方尚未公布。本頁不會自行推估或填入任何數字。';
 }
 function syncSeg(){
@@ -534,6 +654,7 @@ function applyText(txt){
   let obj=null;
   if(txt[0]==='{'||txt[0]==='['){ try{obj=JSON.parse(txt);}catch(e){ return 'JSON 格式錯誤：'+e.message; } }
   if(obj && !Array.isArray(obj)){
+    if(obj.councils && typeof obj.councils==='object') S.councils=obj.councils;
     S.counties=normalize(obj); if(obj.__ref) S.ref=obj.__ref;
   } else {
     let hit=0;
@@ -556,12 +677,14 @@ function applyText(txt){
 }
 function loadLS(){
   try{ const s=JSON.parse(STORE.getItem(LS)||'null'); if(s&&s.counties) S=s; }catch(e){}
+  S.councils=S.councils||{};
 }
 async function loadFile(){
   try{
     const r=await fetch('vote_data.json?t='+Date.now(),{cache:'no-store'});
     if(!r.ok) throw 0;
     const j=await r.json();
+    if(j.councils && typeof j.councils==='object') S.councils=j.councils;
     S.counties=normalize(j); if(j.__ref) S.ref=j.__ref;
     S.ts=new Date().toLocaleString('zh-TW',{hour12:false});
     STORE.setItem(LS,JSON.stringify(S)); render(true);
@@ -570,11 +693,11 @@ async function loadFile(){
 }
 $('toggle').onclick=()=>{ const b=$('body'); b.hidden=!b.hidden; $('toggle').textContent=b.hidden?'匯入面板':'收起面板'; };
 $('imp').onclick=()=>{ $('msg').textContent=applyText($('ta').value); };
-$('clr').onclick=()=>{ STORE.removeItem(LS); S={counties:{},ref:{yes:null,no:null},ts:null}; SORT='no'; USER_SORT=false; syncSeg(); render(false); $('msg').textContent='已清除本機資料'; };
+$('clr').onclick=()=>{ STORE.removeItem(LS); S={counties:{},councils:{},ref:{yes:null,no:null},ts:null}; SORT='no'; USER_SORT=false; syncSeg(); render(false); $('msg').textContent='已清除本機資料'; };
 $('reload').onclick=loadFile;
 MQ.addEventListener('change',()=>{ document.querySelectorAll('.county').forEach(el=>el.classList.toggle('open',ALLOPEN||!MQ.matches)); });
 
-build(); buildIndex(); syncSeg();
+build(); buildIndex(); buildCouncil(); syncSeg();
 
 /* ── 新聞牆：候選人自行宣布（來源導向，不代判） ── */
 function clearMarks(){
