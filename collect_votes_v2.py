@@ -626,8 +626,19 @@ def main():
     # ── 市長落地：新資料覆蓋舊值；缺漏縣市保留上一版，不縮減、不寫 0 ──
     mayor_ok = bool(mseg.get("counties"))
     if mayor_ok:
+        # 逐候選人取 max：來源落後時不讓票數倒退；舊有候選人保留，不縮減、不寫 0
         counties = dict(old_counties)
-        counties.update(mseg["counties"])
+        for cname, cands in mseg["counties"].items():
+            prev = counties.get(cname) or {}
+            merged = dict(prev)
+            for nm, v in cands.items():
+                try:
+                    nv = int(v)
+                    pv = prev.get(nm)
+                    merged[nm] = max(nv, pv) if isinstance(pv, int) else nv
+                except (TypeError, ValueError):
+                    merged[nm] = v
+            counties[cname] = merged
         stations = dict(old_stations)
         stations.update(mseg.get("station_report") or {})
         source = "cec"
