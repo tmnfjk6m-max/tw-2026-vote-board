@@ -628,7 +628,7 @@ function render(animate){
   var srcEl = $('voteSrcNote');
   if(srcEl){
     srcEl.hidden = false;
-    srcEl.textContent = buildSrcNote(S.meta);
+    srcEl.textContent = buildSrcNote(S.meta, S.generated);
   }
 }
 
@@ -639,23 +639,28 @@ function metaLabel(meta){
 function srcLabelOf(s){
   return (s && (s.label || s.name || s.id)) || '';
 }
-function fmtDataTs(meta){
-  var t = (meta && (meta.update_at || meta.updated_at || meta.ts)) || '';
+function fmtDataTs(meta, gen){
+  var t = (meta && (meta.update_at || meta.updated_at || meta.ts)) || gen || '';
   if(!t) return '';
   if(t.indexOf('T') > -1){
     var d = new Date(t);
     if(!isNaN(d)) return d.toLocaleString('zh-TW',{hour12:false}).replace(/:\d{2}$/,'');
   }
+  if(/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(t)){
+    var d2 = new Date(t.replace(' ','T'));
+    if(!isNaN(d2)) return d2.toLocaleString('zh-TW',{hour12:false}).replace(/:\d{2}$/,'');
+  }
   if(/^\d{1,2}:\d{2}(:\d{2})?$/.test(t)) return t + '（當日）';
   return t;
 }
-function buildSrcNote(meta){
+function buildSrcNote(meta, gen){
   var OFF = ['disabled','unavailable','error','failed','down','offline'];
   var srcs = (meta && Array.isArray(meta.sources)) ? meta.sources : [];
   var parts = [];
   if(!srcs.length){
     var fallback = metaLabel(meta) || (meta && meta.source) || '未標示';
-    parts.push('來源：' + fallback);
+    var dt = fmtDataTs(meta, gen);
+    parts.push('來源：' + fallback + (dt ? '（資料時間 '+dt+'）' : ''));
     parts.push('非最終結果，以中選會公告為準');
     return parts.join('｜');
   }
@@ -670,7 +675,7 @@ function buildSrcNote(meta){
   if(!primary) primary = primaryOther;
   if(primary){
     var pName = metaLabel(meta) || (primary.label || primary.name) || '未標示';
-    var dt = fmtDataTs(meta);
+    var dt = fmtDataTs(meta, gen);
     var pStatus = (primary.status === undefined || primary.status === null) ? '狀態未提供' : primary.status;
     var pHead = primary.status==='live' ? '現行主源：'+pName : '主源暫停（狀態：'+pStatus+'）';
     parts.push(pHead + (dt ? '（資料時間 '+dt+'）' : ''));
@@ -689,7 +694,7 @@ function buildSrcNote(meta){
   });
   aux.forEach(function(s){
     var nm = s.label || s.name;
-    parts.push('輔助比對：'+(nm ? nm : s.id+'（輔助比對）')+'（不列入計票）');
+    parts.push('輔助比對：'+(nm ? nm : s.id)+'（不列入計票）');
   });
   if(off.length){
     parts.push('已停用或不可用：'+off.map(function(s){
@@ -789,13 +794,14 @@ async function loadFile(){
     const sumV=o=>Object.values(o||{}).reduce((a,v)=>a+(typeof v==='number'?v:(v&&typeof v==='object'?sumV(v):0)),0);
     const totalVotes=sumV(j.counties)+sumV(j.councils);
     if(totalVotes===0){
-      S.meta=j.__meta||null; S.ts=null;
+      S.meta=j.__meta||null; S.ts=null; S.generated=j.generated||null;
       $('msg').textContent='開票中：來源目前回報 0 票，尚未套用（避免誤判為真實 0 票）';
       render(true); return;
     }
     if(j.councils && typeof j.councils==='object') S.councils=j.councils;
     S.counties=(j.counties&&Object.keys(j.counties).length)?j.counties:normalize(j); if(j.__ref) S.ref=j.__ref;
     S.meta=j.__meta||null;
+    S.generated=j.generated||null;
     S.ts=new Date().toLocaleString('zh-TW',{hour12:false});
     STORE.setItem(LS,JSON.stringify(S)); render(true);
     $('msg').textContent='已讀取 vote_data.json';
@@ -803,7 +809,7 @@ async function loadFile(){
 }
 $('toggle').onclick=()=>{ const b=$('body'); b.hidden=!b.hidden; $('toggle').textContent=b.hidden?'匯入面板':'收起面板'; };
 $('imp').onclick=()=>{ $('msg').textContent=applyText($('ta').value); };
-$('clr').onclick=()=>{ STORE.removeItem(LS); S={counties:{},councils:{},ref:{yes:null,no:null},ts:null}; SORT='no'; USER_SORT=false; syncSeg(); render(false); $('msg').textContent='已清除本機資料'; };
+$('clr').onclick=()=>{ STORE.removeItem(LS); S={counties:{},councils:{},ref:{yes:null,no:null},ts:null,generated:null}; SORT='no'; USER_SORT=false; syncSeg(); render(false); $('msg').textContent='已清除本機資料'; };
 $('reload').onclick=loadFile;
 MQ.addEventListener('change',()=>{ document.querySelectorAll('.county').forEach(el=>el.classList.toggle('open',ALLOPEN||!MQ.matches)); });
 
