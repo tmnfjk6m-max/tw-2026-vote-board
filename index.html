@@ -219,7 +219,7 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
       <div id="clock">--:--:--</div>
       <div id="phase" class="phase">載入中</div>
       <a class="btn" href="https://vote.cec.gov.tw/2026-local/zh-TW/indexP.html" target="_blank" rel="noopener">官方計票 ↗</a>
-      <a class="btn" id="langSw" href="zh-hans/index.html" hreflang="zh-Hans">简体版</a>
+      <a class="btn" id="langSw" href="?lang=zh-Hans">简体</a>
     </div>
   </div>
 </header>
@@ -622,5 +622,55 @@ loadLS(); render(false); loadFile(); loadNews();
 setInterval(()=>{ if(new Date()>TC) loadFile(); loadNews(); },60000);
 
 </script>
+
+<script>
+/* 同頁雙語：依瀏覽器語言自動切換，無須選擇 */
+(function(){
+  var ZH = {"華":"华","變":"变","檻":"槛","發":"发","換":"换","勳":"勋","讀":"读","進":"进","乾":"干","爾":"尔","與":"与","該":"该","戰":"战","現":"现","並":"并","須":"须","資":"资","區":"区","動":"动","隨":"随","贏":"赢","採":"采","屆":"届","維":"维","燦":"灿","瑋":"玮","順":"顺","內":"内","鄭":"郑","圖":"图","頂":"顶","場":"场","張":"张","複":"复","詢":"询","決":"决","灣":"湾","還":"还","啟":"启","瑩":"莹","彈":"弹","賴":"赖","萬":"万","預":"预","夾":"夹","轉":"转","閱":"阅","後":"后","鍾":"钟","吳":"吴","開":"开","記":"记","鎖":"锁","錄":"录","說":"说","單":"单","幾":"几","葉":"叶","義":"义","減":"减","驚":"惊","謝":"谢","黃":"黄","隊":"队","壇":"坛","禮":"礼","載":"载","確":"确","龍":"龙","認":"认","亂":"乱","達":"达","應":"应","態":"态","獲":"获","經":"经","餘":"余","啓":"启","權":"权","時":"时","過":"过","藍":"蓝","團":"团","畫":"画","報":"报","轄":"辖","盡":"尽","塊":"块","選":"选","當":"当","璽":"玺","熱":"热","門":"门","廢":"废","讓":"让","聲":"声","僅":"仅","勝":"胜","誌":"志","機":"机","體":"体","愷":"恺","劉":"刘","類":"类","聯":"联","顯":"显","網":"网","敗":"败","範":"范","額":"额","麗":"丽","檔":"档","議":"议","來":"来","憲":"宪","楊":"杨","羅":"罗","會":"会","陳":"陈","礙":"碍","輕":"轻","職":"职","將":"将","貞":"贞","東":"东","導":"导","評":"评","數":"数","負":"负","蓮":"莲","蘇":"苏","韜":"韬","設":"设","貼":"贴","沒":"没","圍":"围","檢":"检","標":"标","純":"纯","辦":"办","錦":"锦","蔣":"蒋","請":"请","輔":"辅","穎":"颖","黨":"党","狀":"状","競":"竞","國":"国","鄉":"乡","見":"见","計":"计","蕭":"萧","財":"财","築":"筑","匯":"汇","書":"书","靜":"静","誤":"误","個":"个","業":"业","蘭":"兰","覺":"觉","輝":"辉","審":"审","領":"领","夢":"梦","視":"视","訊":"讯","眾":"众","測":"测","長":"长","舉":"举","許":"许","腳":"脚","頭":"头","論":"论","牆":"墙","冪":"幂","鎮":"镇","聞":"闻","輸":"输","莊":"庄","結":"结","準":"准","無":"无","綠":"绿","銘":"铭","號":"号","縣":"县","調":"调","錯":"错","爭":"争","賢":"贤","終":"终","識":"识","執":"执","夠":"够","拋":"抛","園":"园","偉":"伟","搶":"抢","彙":"汇","連":"连","參":"参","臺":"台","樑":"梁","勢":"势","統":"统","雲":"云","雙":"双","條":"条","員":"员","為":"为","總":"总","併":"并","頁":"页","輪":"轮","題":"题","於":"于"};
+  var q = new URLSearchParams(location.search).get('lang');
+  var nav = navigator.language || 'zh-TW';
+  var mode = q ? (/hans|cn|sg/i.test(q) ? 's' : 't')
+               : (/^(zh(-|_)?(cn|sg|hans)|zh-cn)/i.test(nav) ? 's' : 't');
+  function conv(s){ return s.replace(/[\u4e00-\u9fa5]/g, function(c){ return ZH[c] || c; }); }
+  function walk(root){
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false), n, arr=[];
+    while (n = w.nextNode()){
+      if (n.parentNode && /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) continue;
+      if (n.nodeValue && /[\u4e00-\u9fa5]/.test(n.nodeValue)) arr.push(n);
+    }
+    arr.forEach(function(t){ t.nodeValue = conv(t.nodeValue); });
+    var ATTR = ['alt','title','placeholder','aria-label','content'];
+    document.querySelectorAll('*').forEach(function(el){
+      ATTR.forEach(function(a){
+        var v = el.getAttribute(a);
+        if (v && /[一-龥]/.test(v)) el.setAttribute(a, conv(v));
+      });
+    });
+  }
+  function apply(){
+    if (mode !== 's') return;
+    walk(document.body || document.documentElement);
+    if (document.title) document.title = conv(document.title);
+    document.documentElement.lang = 'zh-Hans';
+    var sw = document.getElementById('langSw');
+    if (sw){ sw.textContent = '繁體'; sw.href = '?lang=zh-Hant'; }
+  }
+  function boot(){
+    apply();
+    if (mode !== 's') {
+      var sw = document.getElementById('langSw');
+      if (sw){ sw.textContent = '简体'; sw.href = '?lang=zh-Hans'; }
+      return;
+    }
+    var t = null;
+    new MutationObserver(function(){
+      clearTimeout(t); t = setTimeout(apply, 120);
+    }).observe(document.body, {childList:true, subtree:true, characterData:true});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+
 </body>
 </html>
