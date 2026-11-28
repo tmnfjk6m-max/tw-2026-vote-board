@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""把繁體成品改造成單頁雙語：內嵌字表，依瀏覽器語言自動切換。
+"""把繁體成品改造成單頁雙語：同一個網址、頁首「繁／简」切換鈕、就地切換不換頁。
 用法：python3 build_bilingual.py  （在 build.py 之後執行）
 輸出：115年九合一開票匯總.html（同頁雙語）＋ zh-hans/index.html（舊連結轉址）
 """
@@ -17,56 +17,108 @@ for ch in cjk:
         pairs[ch] = s
 print('字表', len(pairs))
 
-# 2) 換掉語言切換鈕為「同頁切換」
-h = h.replace('<a class="btn" id="langSw" href="zh-hans/index.html" hreflang="zh-Hans">简体版</a>',
-              '<a class="btn" id="langSw" href="?lang=zh-Hans">简体</a>')
-
 ZH = json.dumps(pairs, ensure_ascii=False, separators=(',', ':'))
 
 SCRIPT = '''
 <script>
-/* 同頁雙語：依瀏覽器語言自動切換，無須選擇 */
+/* 同頁雙語：頁首「繁／简」切換，就地轉換、不重新載入；記住上次選擇 */
 (function(){
   var ZH = __ZH__;
-  var q = new URLSearchParams(location.search).get('lang');
-  var nav = navigator.language || 'zh-TW';
-  var mode = q ? (/hans|cn|sg/i.test(q) ? 's' : 't')
-               : (/^(zh(-|_)?(cn|sg|hans)|zh-cn)/i.test(nav) ? 's' : 't');
+  var KEY = 'voteboard-lang';
+  var ATTR = ['alt','title','placeholder','aria-label','content'];
+  var SKIP = /^(SCRIPT|STYLE|NOSCRIPT)$/;
+  var store = new Map();   /* textNode -> 繁體原文 */
+  var aStore = new Map();  /* element  -> {attr: 繁體原文} */
+  var tTitle = document.title;
+  var mode = 'hant', tm = null;
+
   function conv(s){ return s.replace(/[\\u4e00-\\u9fa5]/g, function(c){ return ZH[c] || c; }); }
-  function walk(root){
-    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false), n, arr=[];
-    while (n = w.nextNode()){
-      if (n.parentNode && /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) continue;
-      if (n.nodeValue && /[\\u4e00-\\u9fa5]/.test(n.nodeValue)) arr.push(n);
+
+  function convertAll(root){
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false), n, list = [];
+    while ((n = w.nextNode())){
+      if (!n.nodeValue || !/[\\u4e00-\\u9fa5]/.test(n.nodeValue)) continue;
+      if (n.parentNode && SKIP.test(n.parentNode.nodeName)) continue;
+      list.push(n);
     }
-    arr.forEach(function(t){ t.nodeValue = conv(t.nodeValue); });
-    var ATTR = ['alt','title','placeholder','aria-label','content'];
-    document.querySelectorAll('*').forEach(function(el){
+    list.forEach(function(t){
+      if (!store.has(t)) store.set(t, t.nodeValue);
+      var o = store.get(t);
+      if (t.nodeValue !== conv(o)) t.nodeValue = conv(o);
+    });
+    (root.querySelectorAll ? root.querySelectorAll('*') : []).forEach(function(el){
       ATTR.forEach(function(a){
         var v = el.getAttribute(a);
-        if (v && /[\u4e00-\u9fa5]/.test(v)) el.setAttribute(a, conv(v));
+        if (!v || !/[\\u4e00-\\u9fa5]/.test(v)) return;
+        var m = aStore.get(el) || {};
+        if (!(a in m)) m[a] = v;
+        aStore.set(el, m);
+        el.setAttribute(a, conv(m[a]));
       });
     });
   }
-  function apply(){
-    if (mode !== 's') return;
-    walk(document.body || document.documentElement);
-    if (document.title) document.title = conv(document.title);
-    document.documentElement.lang = 'zh-Hans';
-    var sw = document.getElementById('langSw');
-    if (sw){ sw.textContent = '繁體'; sw.href = '?lang=zh-Hant'; }
+
+  function restoreAll(){
+    store.forEach(function(v, k){ k.nodeValue = v; });
+    aStore.forEach(function(m, el){ for (var a in m) el.setAttribute(a, m[a]); });
+    store.clear(); aStore.clear();
   }
-  function boot(){
-    apply();
-    if (mode !== 's') {
-      var sw = document.getElementById('langSw');
-      if (sw){ sw.textContent = '简体'; sw.href = '?lang=zh-Hans'; }
-      return;
+
+  function paint(){
+    var sw = document.getElementById('langSw');
+    if (sw) {
+      Array.prototype.forEach.call(sw.querySelectorAll('button'), function(b){
+        var on = b.getAttribute('data-lang') === (mode === 'hans' ? 'zh-Hans' : 'zh-Hant');
+        b.className = on ? 'on' : '';
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
     }
-    var t = null;
-    new MutationObserver(function(){
-      clearTimeout(t); t = setTimeout(apply, 120);
-    }).observe(document.body, {childList:true, subtree:true, characterData:true});
+    document.documentElement.lang = (mode === 'hans' ? 'zh-Hans' : 'zh-Hant');
+    document.title = (mode === 'hans' ? conv(tTitle) : tTitle);
+  }
+
+  function setMode(m, persist){
+    mode = m;
+    if (m === 'hans') convertAll(document.body || document.documentElement);
+    else restoreAll();
+    paint();
+    if (persist !== false) {
+      try { localStorage.setItem(KEY, m); } catch(e){}
+      try {
+        var u = new URL(location.href);
+        u.searchParams.set('lang', m === 'hans' ? 'zh-Hans' : 'zh-Hant');
+        history.replaceState(null, '', u.toString());
+      } catch(e){}
+    }
+  }
+
+  var first = null;
+  try { first = localStorage.getItem(KEY); } catch(e){}
+  if (first !== 'hans' && first !== 'hant') {
+    var q = new URLSearchParams(location.search).get('lang');
+    if (q) first = /hans|cn|sg/i.test(q) ? 'hans' : 'hant';
+    else first = /^zh(-|_)?(cn|sg|hans)/i.test(navigator.language || '') ? 'hans' : 'hant';
+  }
+
+  function boot(){
+    var sw = document.getElementById('langSw');
+    if (sw) sw.addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('button') : null;
+      if (!b) return;
+      setMode(b.getAttribute('data-lang') === 'zh-Hans' ? 'hans' : 'hant');
+    });
+    setMode(first, false);
+    if (first === 'hans') {
+      new MutationObserver(function(list){
+        if (mode !== 'hans') return;
+        list.forEach(function(m){
+          if (m.type === 'characterData' && store.has(m.target) && m.target.nodeValue !== conv(store.get(m.target)))
+            store.set(m.target, m.target.nodeValue);
+        });
+        clearTimeout(tm);
+        tm = setTimeout(function(){ if (mode === 'hans') convertAll(document.body || document.documentElement); }, 120);
+      }).observe(document.body, {childList:true, subtree:true, characterData:true});
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
@@ -77,7 +129,7 @@ script = SCRIPT.replace('__ZH__', ZH)
 h = h.replace('</body>', script + '\n</body>', 1)
 open(SRC, 'w', encoding='utf-8').write(h)
 
-# 3) 舊的 zh-hans 連結 → 同頁轉址，避免死鏈
+# 2) 舊的 zh-hans 連結 → 同頁轉址，避免死鏈
 os.makedirs('zh-hans', exist_ok=True)
 red = ('<!DOCTYPE html><html lang="zh-Hans"><head><meta charset="utf-8">'
        '<meta http-equiv="refresh" content="0;url=../index.html?lang=zh-Hans">'

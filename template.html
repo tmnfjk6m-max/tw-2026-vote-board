@@ -36,6 +36,13 @@ h1 span{color:var(--gold)}
 .phase.count{color:#fff;background:#c0392b;border-color:transparent;font-weight:700}
 .btn{font-size:12px;padding:8px 12px;border-radius:9px;border:1px solid rgba(232,200,119,.42);
      background:rgba(232,200,119,.10);white-space:nowrap;display:inline-block}
+.acts{display:flex;gap:7px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.langsw{display:inline-flex;border:1px solid rgba(232,200,119,.42);background:rgba(232,200,119,.06);
+        border-radius:9px;overflow:hidden;flex:none}
+.langsw button{font:inherit;font-size:12px;line-height:1;padding:7px 11px;border:0;cursor:pointer;
+        background:transparent;color:var(--dim);transition:background .15s,color .15s;white-space:nowrap}
+.langsw button:hover{color:#fff}
+.langsw button.on{background:var(--gold);color:#0b1020;font-weight:700}
 
 /* ── KPI ── */
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0 4px}
@@ -254,8 +261,13 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
     <div class="statusbox">
       <div id="clock">--:--:--</div>
       <div id="phase" class="phase">載入中</div>
-      <a class="btn" href="https://vote.cec.gov.tw/2026-local/zh-TW/indexP.html" target="_blank" rel="noopener">官方計票 ↗</a>
-      <a class="btn" id="langSw" href="zh-hans/index.html" hreflang="zh-Hans">简体版</a>
+      <div class="acts">
+        <div class="langsw" id="langSw" role="group" aria-label="語言切換">
+          <button type="button" data-lang="zh-Hant" class="on" aria-pressed="true">繁</button>
+          <button type="button" data-lang="zh-Hans" aria-pressed="false">简</button>
+        </div>
+        <a class="btn" href="https://vote.cec.gov.tw/2026-local/zh-TW/indexP.html" target="_blank" rel="noopener">官方計票 ↗</a>
+      </div>
     </div>
   </div>
 </header>
@@ -342,7 +354,7 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
       <p>① 貼上 JSON：<code>{"臺北市":[{"name":"蔣萬安","v":123456}]}</code>，亦接受 <code>{"蔣萬安":123456}</code>。<br>
          ② 議員票數另用巢狀格式：<code>{"councils":{"臺北市":{"第03選區[區域]":{"許淑華":12345}}}}</code>，可與①同時貼。<br>
          ③ 每行「姓名 票數」，行首可加縣市。<br>
-         ④ 把 <code>vote_data.json</code> 放同資料夾，開頁自動讀取（開票後每 60 秒輪詢）。</p>
+         ④ 把 <code>vote_data.json</code> 放同資料夾，開頁自動讀取（每 20 秒輪詢）。</p>
       <textarea id="ta" placeholder='{"臺北市":[{"name":"蔣萬安","v":0}]}　或　蔣萬安 123456'></textarea>
       <div class="row">
         <button class="mini primary" id="imp">匯入並套用</button>
@@ -605,7 +617,8 @@ function render(animate){
   const ctotal=paintCouncil();
   paintRef();
   $('status').textContent = S.ts
-    ? '已套用資料・更新 '+S.ts+'（縣市長 '+total+' 位、議員 '+ctotal+' 位有票數；排序＝'+(SORT==='v'?'票數降冪':'號次')+'）'
+    ? '已套用資料・更新 '+S.ts+(S.meta&&S.meta.source?'（來源：'+S.meta.source+'；'+(S.meta.ts||'')+'）':'')+
+      '｜縣市長 '+total+' 位、議員 '+ctotal+' 位有票數；排序＝'+(SORT==='v'?'票數降冪':'號次')
     : '尚未取得開票數字；「—」代表官方尚未公布。本頁不會自行推估或填入任何數字。';
 }
 function syncSeg(){
@@ -686,6 +699,7 @@ async function loadFile(){
     const j=await r.json();
     if(j.councils && typeof j.councils==='object') S.councils=j.councils;
     S.counties=normalize(j); if(j.__ref) S.ref=j.__ref;
+    S.meta=j.__meta||null;
     S.ts=new Date().toLocaleString('zh-TW',{hour12:false});
     STORE.setItem(LS,JSON.stringify(S)); render(true);
     $('msg').textContent='已讀取 vote_data.json';
@@ -742,7 +756,7 @@ async function loadNews(){
 const NEWS_CACHE=[];
 
 loadLS(); render(false); loadFile(); loadNews();
-setInterval(()=>{ if(new Date()>TC) loadFile(); loadNews(); },60000);
+setInterval(()=>{ loadFile(); loadNews(); },20000);
 
 </script>
 </body>
