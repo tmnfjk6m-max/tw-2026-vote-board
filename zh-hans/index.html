@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>2026 九合一选举・公投第22案 开票汇总</title>
+<style>
+:root{
+  --bg:#0b1020; --card:#16203c; --line:rgba(255,255,255,.10);
+  --txt:#e9eefc; --dim:#9aa8c7; --gold:#e8c877; --ok:#38c98b;
+  --pad:20px;
+}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:rgba(232,200,119,.18)}
+body{background:radial-gradient(1200px 600px at 15% -10%,#1b2a52 0%,transparent 60%),var(--bg);
+     color:var(--txt);font-family:"PingFang TC","Noto Sans TC","Helvetica Neue",Arial,sans-serif;
+     -webkit-font-smoothing:antialiased;line-height:1.5;overflow-x:hidden}
+.wrap{max-width:1180px;margin:0 auto;padding:0 var(--pad)}
+a{color:var(--gold);text-decoration:none}
+
+/* ── 置顶列 ── */
+.top{position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line);
+     background:rgba(11,16,32,.82);-webkit-backdrop-filter:saturate(160%) blur(14px);
+     backdrop-filter:saturate(160%) blur(14px);padding:calc(env(safe-area-inset-top) + 16px) 0 14px}
+.top .wrap{display:flex;gap:16px;justify-content:space-between;align-items:flex-end;flex-wrap:wrap}
+.kicker{font-size:11px;letter-spacing:.2em;color:var(--dim)}
+h1{font-size:clamp(21px,3.2vw,31px);font-weight:800;letter-spacing:-.4px;margin:5px 0 3px;line-height:1.2}
+h1 span{color:var(--gold)}
+.sub{font-size:12.5px;color:var(--dim)}
+.statusbox{display:flex;flex-direction:column;align-items:flex-end;gap:7px;text-align:right}
+#clock{font-variant-numeric:tabular-nums;font-size:clamp(19px,2.6vw,26px);font-weight:700;letter-spacing:1px;line-height:1}
+.phase{font-size:12px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);
+       background:rgba(255,255,255,.06);color:var(--dim);white-space:nowrap}
+.phase.live{color:#0b1020;background:var(--gold);border-color:transparent;font-weight:700}
+.phase.count{color:#fff;background:#c0392b;border-color:transparent;font-weight:700}
+.btn{font-size:12px;padding:8px 12px;border-radius:9px;border:1px solid rgba(232,200,119,.42);
+     background:rgba(232,200,119,.10);white-space:nowrap;display:inline-block}
+
+/* ── KPI ── */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0 4px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px 14px;min-width:0}
+.kpi .lab{font-size:11px;color:var(--dim);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .val{font-size:clamp(17px,2.2vw,22px);font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums}
+.kpi .val small{font-size:11px;font-weight:500;color:var(--dim);margin-left:2px}
+
+/* ── 区块标题 ── */
+.sec{margin:24px 0 10px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sec h2{font-size:17.5px;font-weight:800}
+.sec .hint{font-size:11.5px;color:var(--dim)}
+
+/* ── 公投 ── */
+.ref{background:linear-gradient(135deg,#1a2447,#131c33);border:1px solid rgba(232,200,119,.28);
+     border-radius:16px;padding:18px}
+.ref .hd{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.case{background:var(--gold);color:#0b1020;font-weight:800;font-size:12.5px;padding:5px 11px;border-radius:8px;white-space:nowrap}
+.ref h3{font-size:clamp(16px,2.4vw,20px);font-weight:800;margin-bottom:3px;line-height:1.35}
+.ref .note{font-size:12px;color:var(--dim)}
+.bars{margin-top:16px;display:grid;gap:11px}
+.brow{display:grid;grid-template-columns:84px 1fr 118px;gap:10px;align-items:center;font-size:12.5px}
+.track{height:12px;background:rgba(255,255,255,.07);border-radius:999px;overflow:hidden}
+.fill{height:100%;width:0;border-radius:999px;transition:width .45s ease}
+.fill.yes{background:linear-gradient(90deg,#2fae7f,#59e0a8)}
+.fill.no{background:linear-gradient(90deg,#c0392b,#ef7183)}
+.fill.th{background:linear-gradient(90deg,#8a6d1f,var(--gold))}
+.brow b{font-variant-numeric:tabular-nums;text-align:right;font-size:13px;font-weight:700}
+.thr{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.rule{font-size:11.5px;color:var(--dim);margin-top:8px}
+
+/* ── 索引列 ── */
+.tools{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:18px 0 6px}
+.index{display:flex;gap:7px;overflow-x:auto;padding:4px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch;flex:1 1 320px}
+.index::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;font-size:12.5px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);
+      background:rgba(255,255,255,.05);color:var(--dim);cursor:pointer}
+.chip:active{background:rgba(232,200,119,.16);color:var(--gold)}
+.mini{font-size:12.5px;padding:7px 12px;border-radius:9px;border:1px solid var(--line);
+      background:rgba(255,255,255,.06);color:var(--txt);cursor:pointer;white-space:nowrap}
+.mini.primary{background:rgba(232,200,119,.16);border-color:rgba(232,200,119,.45);color:var(--gold);font-weight:700}
+
+/* ── 县市卡 ── */
+.grid6,.grid16{display:grid;gap:12px}
+.grid6{grid-template-columns:repeat(3,1fr)}
+.grid16{grid-template-columns:repeat(4,1fr)}
+.county{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+        display:flex;flex-direction:column;min-width:0;scroll-margin-top:112px}
+.county .ch{padding:11px 13px;display:flex;justify-content:space-between;align-items:center;gap:8px;
+            border-bottom:1px solid var(--line);cursor:pointer}
+.county .ch h3{font-size:15.5px;font-weight:800;line-height:1.2}
+.county .ch .meta{font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.county .ch .caret{font-size:11px;color:var(--dim);margin-left:6px;transition:transform .2s}
+.county.open .ch .caret{transform:rotate(180deg)}
+.cands{padding:8px 9px 9px;display:flex;flex-direction:column;gap:5px}
+.cand{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:9px;align-items:center;
+      padding:7px 8px;border-radius:10px;background:rgba(255,255,255,.035);
+      border-left:3px solid var(--pc,#555)}
+.ph{width:40px;height:40px;border-radius:50%;overflow:hidden;background:#22304f;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#cfd9f2}
+.ph img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
+.nm{font-size:14px;font-weight:700;line-height:1.25;word-break:break-word}
+.pt{font-size:10.5px;color:var(--dim);line-height:1.3;margin-top:1px}
+.no{display:inline-block;min-width:15px;text-align:center;font-size:9.5px;color:var(--dim);
+    border:1px solid var(--line);border-radius:4px;padding:0 3px;margin-right:5px;vertical-align:1px}
+.num{text-align:right;font-variant-numeric:tabular-nums;min-width:58px}
+.num b{font-size:14px;font-weight:700;display:block;line-height:1.2}
+.num span{font-size:10px;color:var(--dim)}
+.zero{color:#5c6b8c}
+
+/* ── 资料面板 ── */
+.panel{margin:24px 0 6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px}
+.panel .ph2{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.panel h2{font-size:14.5px}
+.panel p{font-size:11.8px;color:var(--dim);margin-top:9px}
+textarea{width:100%;min-height:92px;margin-top:9px;background:#0e1730;color:var(--txt);
+         border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;
+         font-family:ui-monospace,Menlo,monospace;resize:vertical}
+.row{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+#msg{font-size:12px;margin-top:8px;color:var(--ok)}
+
+/* ── 页尾 ── */
+footer{margin:28px 0 0;padding:20px 0 calc(34px + env(safe-area-inset-bottom));
+        border-top:1px solid var(--line);color:var(--dim);font-size:11.2px}
+footer h4{font-size:12.5px;color:var(--txt);margin-bottom:7px;font-weight:700}
+footer ul{list-style:none;display:grid;gap:6px}
+footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200,119,.4);padding-left:11px}
+
+/* ── 平板 ── */
+@media(max-width:1024px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .grid6{grid-template-columns:repeat(2,1fr)}
+  .grid16{grid-template-columns:repeat(2,1fr)}
+}
+/* ── 手机 ── */
+@media(max-width:720px){
+  :root{--pad:14px}
+  .top{padding:calc(env(safe-area-inset-top) + 11px) 0 10px}
+  .top .wrap{gap:8px;align-items:center}
+  .statusbox{flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap}
+  #clock{font-size:18px}
+  .phase{font-size:11px;padding:4px 9px}
+  .btn{font-size:11.5px;padding:6px 10px}
+  .sub{font-size:11.5px}
+  .kpis{grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+  .kpi{padding:10px 11px}
+  .kpi .lab{font-size:10px}
+  .grid6,.grid16{grid-template-columns:1fr;gap:10px}
+  .county{scroll-margin-top:132px}
+  .county:not(.open) .cands{display:none}
+  .cands{padding:7px 8px 8px;gap:6px}
+  .cand{grid-template-columns:42px minmax(0,1fr) auto;padding:8px}
+  .ph{width:42px;height:42px}
+  .nm{font-size:15px}
+  .pt{font-size:11px}
+  .num b{font-size:15px}
+  .num{min-width:62px}
+  .brow{grid-template-columns:1fr auto;gap:4px 10px}
+  .brow span{grid-column:1/-1;font-size:12px;color:var(--dim)}
+  .track{grid-column:1}
+  .brow b{grid-column:2}
+  .ref{padding:15px}
+  .sec{margin:20px 0 8px}
+}
+@media(max-width:380px){
+  h1{font-size:19px}
+  .num{min-width:54px}
+}
+/* 无障碍：尊重减少动态 */
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}
+
+.cand{will-change:transform}
+.cand.lead{background:rgba(232,200,119,.10)}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex:0 0 auto;margin-left:auto}
+.seg button{font-size:12.5px;padding:6px 11px;border:0;background:transparent;color:var(--dim);cursor:pointer}
+.seg button.on{background:rgba(232,200,119,.18);color:var(--gold);font-weight:700}
+@keyframes flash{0%{color:var(--gold);transform:scale(1.06)}100%{color:inherit;transform:scale(1)}}
+.num b.flash{animation:flash .55s ease-out}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}*{animation:none!important}}
+
+.goal{background:linear-gradient(135deg,#17203c,#131b30);border:1px solid var(--line);border-radius:16px;padding:16px}
+.gcards{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.gcard{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:11px;padding:10px 11px;min-width:0}
+.gt{font-size:11.5px;color:var(--dim);line-height:1.3}
+.gv{font-size:19px;font-weight:800;margin:3px 0 2px;font-variant-numeric:tabular-nums}
+.gv small{font-size:11px;font-weight:500;color:var(--dim);margin-left:2px}
+.gd{font-size:10.5px;color:var(--dim);line-height:1.45}
+.gtable{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:6px;margin-top:12px}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;
+      background:rgba(255,255,255,.035);border-radius:8px;padding:6px 9px}
+.srow span{color:var(--dim)}
+.srow b{color:var(--gold);font-variant-numeric:tabular-nums}
+@media(max-width:720px){.gcards{grid-template-columns:repeat(2,1fr)}.gtable{grid-template-columns:repeat(2,1fr);gap:5px}.srow{font-size:11.5px;padding:5px 8px}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div>
+      <div class="kicker">2026.11.28 ・ TAIPEI (UTC+8)</div>
+      <h1>115 年九合一 <span>开票汇总</span></h1>
+      <p class="sub">22 县市长 ・ 9 类 11,051 席 ・ 公投第 22 案</p>
+    </div>
+    <div class="statusbox">
+      <div id="clock">--:--:--</div>
+      <div id="phase" class="phase">载入中</div>
+      <a class="btn" href="https://vote.cec.gov.tw/2026-local/zh-TW/indexP.html" target="_blank" rel="noopener">官方计票 ↗</a>
+      <a class="btn" id="langSw" href="../index.html" hreflang="zh-Hant">繁體版</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="kpis">
+    <div class="kpi"><div class="lab">地方选举选举人数</div><div class="val">19,576,028</div></div>
+    <div class="kpi"><div class="lab">应选名额（9 类）</div><div class="val">11,051<small>席</small></div></div>
+    <div class="kpi"><div class="lab">县市长</div><div class="val">22<small>席</small></div></div>
+    <div class="kpi"><div class="lab">公投选举人数</div><div class="val">20,007,484</div></div>
+  </div>
+
+
+  <div class="sec"><h2>选举目标</h2><span class="hint">不是只有县市长第一名才算当选</span></div>
+  <section class="goal">
+    <div class="gcards"><div class="gcard"><div class="gt">县市长</div><div class="gv">22<small>席</small></div><div class="gd">每县市 1 人｜最高票当选｜单一席次</div></div><div class="gcard"><div class="gt">直辖市・县市议员</div><div class="gv">919<small>席</small></div><div class="gd">直辖市 381／县市 538｜复数选区，依票数取前 N 名</div></div><div class="gcard"><div class="gt">村里长</div><div class="gv">7,780<small>席</small></div><div class="gd">每里 1 人｜最高票当选｜单一席次</div></div><div class="gcard"><div class="gt">公民投票</div><div class="gv">1<small>案</small></div><div class="gd">单一结果：通过或不通过</div></div></div>
+    <p class="rule" style="margin-top:12px">县市长、村里长为单一席次，票数最高者当选；<b>议员采复数选区</b>，各选区依票数取“应选名额”前几名，所以同一县市会有数十位候选人、多人同时当选。另有乡镇市长及原住民区长 204 席、乡镇市民代表及区民代表 2,126 席。卡片排序只是把票数高的往上移，方便阅读，<b>不代表当选门槛</b>。</p>
+    <div class="gtable"><div class="srow"><span>台北市</span><b>61</b></div><div class="srow"><span>新北市</span><b>68</b></div><div class="srow"><span>桃园市</span><b>65</b></div><div class="srow"><span>台中市</span><b>65</b></div><div class="srow"><span>台南市</span><b>57</b></div><div class="srow"><span>高雄市</span><b>65</b></div><div class="srow"><span>基隆市</span><b>32</b></div><div class="srow"><span>宜兰县</span><b>34</b></div><div class="srow"><span>新竹县</span><b>37</b></div><div class="srow"><span>新竹市</span><b>35</b></div><div class="srow"><span>苗栗县</span><b>38</b></div><div class="srow"><span>彰化县</span><b>55</b></div><div class="srow"><span>南投县</span><b>37</b></div><div class="srow"><span>云林县</span><b>45</b></div><div class="srow"><span>嘉义县</span><b>37</b></div><div class="srow"><span>嘉义市</span><b>23</b></div><div class="srow"><span>屏东县</span><b>55</b></div><div class="srow"><span>台东县</span><b>30</b></div><div class="srow"><span>花莲县</span><b>33</b></div><div class="srow"><span>澎湖县</span><b>19</b></div><div class="srow"><span>金门县</span><b>19</b></div><div class="srow"><span>连江县</span><b>9</b></div></div>
+    <p class="note" style="margin-top:8px">上表为各县市议员应选名额（合计 919 席，直辖市 381＋县市 538）；各县市议员候选人数依中选会候选人名单公告为准。</p>
+  </section>
+  <div class="sec"><h2>公民投票</h2><span class="hint">同意票达 1/4 且多于不同意票始通过</span></div>
+  <section class="ref">
+    <div class="hd">
+      <div class="case" id="refCase">第22案</div>
+      <div style="flex:1 1 380px;min-width:0">
+        <h3 id="refTopic">核能政策复决（废除“非核家园”）</h3>
+        <p class="note" id="refNote"></p>
+      </div>
+    </div>
+    <div class="bars">
+      <div class="brow"><span>同意票</span><div class="track"><div class="fill yes" id="fYes"></div></div><b id="nYes">—</b></div>
+      <div class="brow"><span>不同意票</span><div class="track"><div class="fill no" id="fNo"></div></div><b id="nNo">—</b></div>
+    </div>
+    <div class="thr">
+      <div class="brow"><span>通过门槛</span><div class="track"><div class="fill th" id="fTh"></div></div><b id="nTh">— / 5,001,871</b></div>
+      <p class="rule">有效同意票须达 5,001,871 票（20,007,484 的 1/4），且多于不同意票，本案才算通过。</p>
+    </div>
+  </section>
+
+  <div class="tools">
+    <div class="index" id="index"></div>
+    <div class="seg" id="sortSeg">
+      <button data-m="no" class="on">依号次</button>
+      <button data-m="v">依票数</button>
+    </div>
+    <button class="mini" id="allBtn">全部展开</button>
+  </div>
+  <p class="rule" id="sortHint" style="margin:2px 0 8px">排序：预设依号次；一旦有票数，自动改为票数降幂，换位时卡片会滑动。</p>
+
+  <div class="sec"><h2>六都</h2><span class="hint">依号次排列，非依声量</span></div>
+  <div class="grid6" id="six"></div>
+
+  <div class="sec"><h2>县・市</h2><span class="hint">16 个县市长选区</span></div>
+  <div class="grid16" id="rest"></div>
+
+  <section class="panel">
+    <div class="ph2">
+      <h2>开票资料</h2>
+      <div class="row" style="margin:0">
+        <button class="mini" id="toggle">汇入面板</button>
+        <button class="mini" id="reload">读取 ../vote_data.json</button>
+      </div>
+    </div>
+    <p id="status">尚未取得开票数字；“—”代表官方尚未公布。本页不会自行推估或填入任何数字。</p>
+    <div id="body" hidden>
+      <p>① 贴上 JSON：<code>{"台北市":[{"name":"蒋万安","v":123456}]}</code>，亦接受 <code>{"蒋万安":123456}</code>。<br>
+         ② 每行“姓名 票数”，行首可加县市。<br>
+         ③ 把 <code>../vote_data.json</code> 放同资料夹，开页自动读取（开票后每 60 秒轮询）。</p>
+      <textarea id="ta" placeholder='{"台北市":[{"name":"蒋万安","v":0}]}　或　蒋万安 123456'></textarea>
+      <div class="row">
+        <button class="mini primary" id="imp">汇入并套用</button>
+        <button class="mini" id="clr">清除本机资料</button>
+      </div>
+      <div id="msg"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <h4>资料来源</h4>
+    <ul>
+      <li>计票（权威）：中选会 115 年计票资讯查询网站 — <a href="https://vote.cec.gov.tw/2026-local/zh-TW/indexP.html" target="_blank" rel="noopener">地方公职人员选举</a>／<a href="https://vote.cec.gov.tw/2026-ref/zh-TW/indexP.html" target="_blank" rel="noopener">全国性公民投票</a></li>
+      <li>候选人名单、号次、选举人数：中选会公告之候选人名单与各县市选举结果表（经维基百科 2026 年直辖市长及县市长选举条目整理）</li>
+      <li>候选人肖像：维基百科／Wikimedia Commons 公开授权图档，及新闻媒体、候选人公开社群页面之公开照片，仅供候选人身分辨识，不作商业使用；无法取得者以政党色与姓名首字代之。肖像若有误植或当事人要求移除，回报即下架</li>
+      <li>公投案号：第 22 案（依中选会计票网站标示）；主文全文以中选会投票公报为准</li>
+    </ul>
+    <p class="disc">
+      本页为公开资讯的视觉化汇整工具，<b>不是官方计票系统</b>，不代表任何政党、候选人或公投立场，亦不做胜负预测、民调推估或政治评论。
+      票数一律来自使用者汇入之官方资料，未汇入前显示“—”；议员为复数选区、多人同时当选，卡片顺序仅为票数高低的阅读辅助。最终结果以中央选举委员会公告为准。
+      候选人一律依号次排列以维持中立；投票日当天不提供任何竞选或助选资讯。
+    </p>
+  </div>
+</footer>
+
+<script>
+const DATA = {"generated":"2026-11-28 13:20 (UTC+8)","election":{"name":"115 年地方公职人员选举（九合一）","voteDay":"2026-11-28","open":"08:00","close":"16:00","seats":11051,"electorate":19576028,"counties":22},"referendum":{"case":"第22案","topic":"核能政策复决（废除“非核家园”）","electorate":20007484,"threshold":5001871,"note":"立法院 2026-08-14 通过、中选会 2026-08-28 审定成案，与九合一并同投票。主文全文与理由书以中选会投票公报为准。"},"counties":[{"county":"台北市","electorate":2031431,"cands":[{"no":1,"name":"郭玺","party":"台湾麻将最大党","color":"#C69E6A","img":"../img/r00_1.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/%E9%83%AD%E7%92%BD%E8%82%96%E5%83%8F%E7%85%A7.png/330px-%E9%83%AD%E7%92%BD%E8%82%96%E5%83%8F%E7%85%A7.png?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":2,"name":"林志成","party":"无党籍","color":"#8A8A8A","img":"../img/臺北_2_林志成.jpg","img_src":"https://elections.olc.tw/candidates/view/62f64e70-311c-41c8-bc45-4dd70a8c0008"},{"no":3,"name":"沈伯洋","party":"民主进步党","color":"#1B9431","img":"../img/r00_3.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Puma_Shen_2024.jpg/330px-Puma_Shen_2024.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":4,"name":"萧文干","party":"台湾SoR无法党","color":"#8A8A8A","img":"../img/臺北_4_蕭文乾.jpg","img_src":"https://www.thenewslens.com/feature/2024thirdforce/196257"},{"no":5,"name":"蒋万安","party":"中国国民党","color":"#000099","img":"../img/r00_5.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/%E8%94%A3%E8%90%AC%E5%AE%89%E5%B8%82%E9%95%B7_%28cropped%29.jpg/330px-%E8%94%A3%E8%90%AC%E5%AE%89%E5%B8%82%E9%95%B7_%28cropped%29.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":6,"name":"唐新民","party":"三势团结促进联盟","color":"#8A8A8A","img":"../img/r00_6.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/%E5%94%90%E6%96%B0%E6%B0%91%E8%82%96%E5%83%8F.jpg/330px-%E5%94%90%E6%96%B0%E6%B0%91%E8%82%96%E5%83%8F.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"}]},{"county":"新北市","electorate":3434625,"cands":[{"no":1,"name":"苏巧慧","party":"民主进步党","color":"#1B9431","img":"../img/r01_1.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/%E8%98%87%E5%B7%A7%E6%85%A7%E5%A7%94%E5%93%A1.jpg/330px-%E8%98%87%E5%B7%A7%E6%85%A7%E5%A7%94%E5%93%A1.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":2,"name":"苏辉湟","party":"无党籍","color":"#000000","img":"../img/新北_2_蘇輝湟.jpg","img_src":"https://today.line.me/tw/v3/article/BE6m1YW"},{"no":3,"name":"李四川","party":"中国国民党","color":"#000099","img":"../img/r01_3.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Lee_Shu-chuan_2023.jpg/330px-Lee_Shu-chuan_2023.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"}]},{"county":"桃园市","electorate":1943537,"cands":[{"no":1,"name":"黄世杰","party":"民主进步党","color":"#1B9431","img":"../img/r02_1.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/%E9%BB%83%E4%B8%96%E6%9D%B0%E5%B8%82%E9%95%B7_1.jpg/330px-%E9%BB%83%E4%B8%96%E6%9D%B0%E5%B8%82%E9%95%B7_1.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":2,"name":"张善政","party":"中国国民党","color":"#000099","img":"../img/r02_2.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/%E6%A1%83%E5%9C%92%E5%B8%82%E9%95%B7%E5%BC%B5%E5%96%84%E6%94%BF.jpg/330px-%E6%A1%83%E5%9C%92%E5%B8%82%E9%95%B7%E5%BC%B5%E5%96%84%E6%94%BF.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"}]},{"county":"台中市","electorate":2376502,"cands":[{"no":1,"name":"何欣纯","party":"民主进步党","color":"#1B9431","img":"../img/r03_1.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/%E7%AC%AC%E5%8D%81%E4%B8%80%E5%B1%86%E7%AB%8B%E6%B3%95%E5%A7%94%E5%93%A1%E4%BD%95%E6%AC%A3%E7%B4%94%E8%82%96%E5%83%8F.jpg/330px-%E7%AC%AC%E5%8D%81%E4%B8%80%E5%B1%86%E7%AB%8B%E6%B3%95%E5%A7%94%E5%93%A1%E4%BD%95%E6%AC%A3%E7%B4%94%E8%82%96%E5%83%8F.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":2,"name":"洪丽华","party":"司法正义党","color":"#8A8A8A","img":"../img/臺中_2_洪麗華.jpg","img_src":"https://elections.olc.tw/candidates/view/540b53de-2f84-4353-9884-1926acb5b862"},{"no":3,"name":"江启臣","party":"中国国民党","color":"#000099","img":"../img/r03_3.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/%E6%B1%9F%E5%95%9F%E8%87%A3%E5%A7%94%E5%93%A1.jpg/330px-%E6%B1%9F%E5%95%9F%E8%87%A3%E5%A7%94%E5%93%A1.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"}]},{"county":"台南市","electorate":1568248,"cands":[{"no":1,"name":"萧燐洪","party":"台湾SoR无法党","color":"#8A8A8A","img":"../img/臺南_1_蕭燐洪.jpg","img_src":"https://www.cdns.com.tw/articles/944394"},{"no":2,"name":"谢龙介","party":"中国国民党","color":"#000099","img":"../img/r04_2.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/%E8%AC%9D%E9%BE%8D%E4%BB%8B%E8%82%96%E5%83%8F.jpg/330px-%E8%AC%9D%E9%BE%8D%E4%BB%8B%E8%82%96%E5%83%8F.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":3,"name":"陈亭妃","party":"民主进步党","color":"#1B9431","img":"../img/r04_3.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/%E9%99%B3%E4%BA%AD%E5%A6%83%E5%A7%94%E5%93%A1.jpg/330px-%E9%99%B3%E4%BA%AD%E5%A6%83%E5%A7%94%E5%93%A1.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":4,"name":"叶人文","party":"无党籍","color":"#000000","img":"../img/臺南_4_葉人文.jpg","img_src":"https://zh.wikipedia.org/wiki/叶人文"}]},{"county":"高雄市","electorate":2307917,"cands":[{"no":1,"name":"张静","party":"司法改革党","color":"#C9E7F3","img":"../img/高雄_1_張靜.jpg","img_src":"https://tw.news.yahoo.com/第三势力联合政党参选人说明会-张静-唯有合作小党才有执政希望-080403857.html"},{"no":2,"name":"王肇民","party":"无党籍","color":"#000000","img":"../img/高雄_2_王肇民.jpg","imgsrc":"https://tw.news.yahoo.com/%E7%B5%B1%E7%B1%8C%E6%AC%BE%E7%88%AD%E8%AD%B0-%E9%AB%98%E9%9B%84%E5%B8%82%E9%95%B7%E5%80%99%E9%81%B8%E4%BA%BA%E7%8E%8B%E8%82%87%E6%B0%91-%E5%88%86%E9%85%8D%E9%A0%88%E8%80%83%E9%87%8F%E5%8C%97%E6%BC%82%E4%BA%BA%E5%8F%A3%E6%8C%87%E6%95%B8-124332754.html"},{"no":3,"name":"柯志恩","party":"中国国民党","color":"#000099","img":"../img/r05_3.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/%E6%9F%AF%E5%BF%97%E6%81%A9%E8%82%96%E5%83%8F.jpg/330px-%E6%9F%AF%E5%BF%97%E6%81%A9%E8%82%96%E5%83%8F.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":4,"name":"洪方隆","party":"无党籍","color":"#000000","img":"../img/高雄_4_洪方隆.jpg","img_src":"https://news.ltn.com.tw/news/politics/breakingnews/5640686"},{"no":5,"name":"赖瑞隆","party":"民主进步党","color":"#1B9431","img":"../img/r05_5.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/%E7%AB%8B%E6%B3%95%E5%A7%94%E5%93%A1%E8%B3%B4%E7%91%9E%E9%9A%86.jpg/330px-%E7%AB%8B%E6%B3%95%E5%A7%94%E5%93%A1%E8%B3%B4%E7%91%9E%E9%9A%86.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"}]},{"county":"基隆市","electorate":310951,"cands":[{"no":1,"name":"童子玮","party":"民主进步党","color":"#1B9431","img":"../img/r06_1.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/%E7%AB%A5%E5%AD%90%E7%91%8B%E8%AD%B0%E9%95%B7.jpg/330px-%E7%AB%A5%E5%AD%90%E7%91%8B%E8%AD%B0%E9%95%B7.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":2,"name":"魏造文","party":"无党籍","color":"#000000","img":null},{"no":3,"name":"谢国梁","party":"中国国民党","color":"#000099","img":"../img/r06_3.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/%E8%AC%9D%E5%9C%8B%E6%A8%91%E5%B8%82%E9%95%B7.jpg/330px-%E8%AC%9D%E5%9C%8B%E6%A8%91%E5%B8%82%E9%95%B7.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"}]},{"county":"宜兰县","electorate":380310,"cands":[{"no":1,"name":"林国漳","party":"民主进步党","color":"#1B9431","img":"../img/r07_1.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/%E6%9E%97%E5%9C%8B%E6%BC%B3%EF%BC%882025%E5%B9%B412%E6%9C%885%E6%97%A5%EF%BC%89.jpg/330px-%E6%9E%97%E5%9C%8B%E6%BC%B3%EF%BC%882025%E5%B9%B412%E6%9C%885%E6%97%A5%EF%BC%89.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":2,"name":"陈宏毅","party":"无党籍","color":"#000000","img":"../img/宜蘭_2_陳宏毅.jpg","img_src":"https://taiwanpoliticalzoo.com/compare/yilan/"},{"no":3,"name":"吴宗宪","party":"中国国民党","color":"#000099","img":"../img/r07_3.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Jacky_Wu_20221013.jpg/330px-Jacky_Wu_20221013.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":4,"name":"刘灿辉","party":"无党籍","color":"#000000","img":"../img/宜蘭_4_劉燦輝.jpg","imgsrc":"https://gazette2026.taiwangogo.tw/candidates/f210ef95-16b7-57c5-a188-b3eaffd6c521/"},{"no":5,"name":"杨鉯婷","party":"无党籍","color":"#000000","img":"../img/宜蘭_5_楊鉯婷.jpg","img_src":"https://more-news.tw/772098/"}]},{"county":"新竹县","electorate":479908,"cands":[{"no":1,"name":"郑朝方","party":"民主进步党","color":"#1B9431","img":"../img/r08_1.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/%E7%AB%B9%E5%8C%97%E5%B8%82%E5%B8%82%E9%95%B7%E9%84%AD%E6%9C%9D%E6%96%B9.jpg/330px-%E7%AB%B9%E5%8C%97%E5%B8%82%E5%B8%82%E9%95%B7%E9%84%AD%E6%9C%9D%E6%96%B9.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":2,"name":"徐欣莹","party":"中国国民党","color":"#000099","img":"../img/r08_2.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/%E5%BE%90%E6%AC%A3%E7%91%A9%E5%A7%94%E5%93%A1.jpg/330px-%E5%BE%90%E6%AC%A3%E7%91%A9%E5%A7%94%E5%93%A1.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":3,"name":"朱定瑀","party":"无党籍","color":"#000000","img":"../img/新竹_3_朱定瑀.jpg","img_src":"https://today.line.me/tw/v3/article/EXwyPDR"}]},{"county":"新竹市","electorate":363638,"cands":[{"no":1,"name":"高虹安","party":"无党籍","color":"#000000","img":"../img/r09_1.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/%E6%96%B0%E7%AB%B9%E5%B8%82%E9%95%B7%E9%AB%98%E8%99%B9%E5%AE%89.jpg/330px-%E6%96%B0%E7%AB%B9%E5%B8%82%E9%95%B7%E9%AB%98%E8%99%B9%E5%AE%89.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":2,"name":"何志勇","party":"无党籍","color":"#000000","img":"../img/新竹_2_何志勇.jpg","img_src":"https://www.behance.net/gallery/159341241/2022-"},{"no":3,"name":"庄竞程","party":"民主进步党","color":"#1B9431","img":"../img/r09_3.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/%E7%AB%8B%E6%B3%95%E5%A7%94%E5%93%A1%E8%8E%8A%E7%AB%B6%E7%A8%8B.jpg/330px-%E7%AB%8B%E6%B3%95%E5%A7%94%E5%93%A1%E8%8E%8A%E7%AB%B6%E7%A8%8B.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"}]},{"county":"苗栗县","electorate":446401,"cands":[{"no":1,"name":"陈品安","party":"民主进步党","color":"#1B9431","img":"../img/r10_1.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/%E9%99%B3%E5%93%81%E5%AE%89%E8%AD%B0%E5%93%A1.jpg/330px-%E9%99%B3%E5%93%81%E5%AE%89%E8%AD%B0%E5%93%A1.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":2,"name":"钟东锦","party":"中国国民党","color":"#000099","img":"../img/r10_2.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/Chung_Tung-chin.jpg/330px-Chung_Tung-chin.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"}]},{"county":"彰化县","electorate":1013875,"cands":[{"no":1,"name":"陈素月","party":"民主进步党","color":"#1B9431","img":"../img/r11_1.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/%E7%AB%8B%E6%B3%95%E5%A7%94%E5%93%A1%E9%99%B3%E7%B4%A0%E6%9C%88.jpg/330px-%E7%AB%8B%E6%B3%95%E5%A7%94%E5%93%A1%E9%99%B3%E7%B4%A0%E6%9C%88.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":2,"name":"魏平政","party":"中国国民党","color":"#000099","img":"../img/彰化_2_魏平政.jpg","img_src":"https://tw.news.yahoo.com/选不赢乡长还敢选县长-魏平政-叫赖清德选里长也可能输-023919236.html"},{"no":3,"name":"邱建富","party":"无党籍","color":"#000000","img":"../img/彰化_3_邱建富.jpg","img_src":"https://udn.com/news/story/124652/9213424"},{"no":4,"name":"陈重嘉","party":"无党籍","color":"#000000","img":"../img/彰化_4_陳重嘉.jpg","img_src":"https://tw.news.yahoo.com/震撼地方政坛-4届县议员转战彰化县长-陈重嘉登记抢得头香-050139568.html"}]},{"county":"南投县","electorate":400204,"cands":[{"no":1,"name":"许淑华","party":"中国国民党","color":"#000099","img":"../img/南投_1_許淑華.jpg","imgsrc":"https://openchat.line.me/tw/cover/ZKkwmglYFdcIrrVBFFweAu2WUp1i9A3J5OLPyjt-5GJbotuJsCPpEZ2XLRA"},{"no":2,"name":"温世政","party":"民主进步党","color":"#1B9431","img":"../img/r12_2.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/%E6%BA%AB%E4%B8%96%E6%94%BF_2026_1.jpg/330px-%E6%BA%AB%E4%B8%96%E6%94%BF_2026_1.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"}]},{"county":"云林县","electorate":551747,"cands":[{"no":1,"name":"吴炳辉","party":"无党籍","color":"#000000","img":"../img/雲林_1_吳炳輝.jpg","img_src":"https://news.ltn.com.tw/news/politics/breakingnews/4125853"},{"no":2,"name":"张嘉郡","party":"中国国民党","color":"#000099","img":"../img/r13_2.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/%E5%BC%B5%E5%98%89%E9%83%A12024_03.jpg/330px-%E5%BC%B5%E5%98%89%E9%83%A12024_03.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":3,"name":"刘建国","party":"民主进步党","color":"#1B9431","img":"../img/雲林_3_劉建國.jpg","img_src":"https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=733293"},{"no":4,"name":"林佳瑜","party":"无党籍","color":"#000000","img":"../img/雲林_4_林佳瑜.jpg","img_src":"https://www.cna.com.tw/news/aloc/202210210039.aspx"}]},{"county":"嘉义县","electorate":413028,"cands":[{"no":1,"name":"吴品叡","party":"无党籍","color":"#000000","img":"../img/嘉義_1_吳品叡.jpg","img_src":"https://tw.news.yahoo.com/获国民党礼让参选嘉义县长-吴品叡5日办感恩会将有重大宣布-095735459.html"},{"no":2,"name":"蔡易余","party":"民主进步党","color":"#1B9431","img":"../img/r14_2.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/%E7%AB%8B%E6%B3%95%E5%A7%94%E5%93%A1%E8%94%A1%E6%98%93%E9%A4%98.jpg/330px-%E7%AB%8B%E6%B3%95%E5%A7%94%E5%93%A1%E8%94%A1%E6%98%93%E9%A4%98.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"}]},{"county":"嘉义市","electorate":217540,"cands":[{"no":1,"name":"王义成","party":"无党籍","color":"#000000","img":"../img/嘉義_1_王義成.jpg","imgsrc":"https://news.ltn.com.tw/news/politics/breakingnews/5561956"},{"no":2,"name":"陈恺璜","party":"无党籍","color":"#000000","img":"../img/嘉義_2_陳愷璜.jpg","img_src":"https://tw.news.yahoo.com/黄仁勋热潮吹进选战-陈恺璜起手式抛ai数位双生-蓝绿白参选人接招-051506457.html"},{"no":3,"name":"张启楷","party":"台湾民众党","color":"#28C8C8","img":"../img/r15_3.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/%E5%BC%B5%E5%95%93%E6%A5%B7%E8%82%96%E5%83%8F.jpg/330px-%E5%BC%B5%E5%95%93%E6%A5%B7%E8%82%96%E5%83%8F.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":4,"name":"王美惠","party":"民主进步党","color":"#1B9431","img":"../img/r15_4.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/%E7%AB%8B%E6%B3%95%E5%A7%94%E5%93%A1_%E7%8E%8B%E7%BE%8E%E6%83%A0.jpg/330px-%E7%AB%8B%E6%B3%95%E5%A7%94%E5%93%A1_%E7%8E%8B%E7%BE%8E%E6%83%A0.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":5,"name":"黄宏成台湾阿成世界伟人财神总统","party":"无党籍","color":"#000000","img":"../img/r15_5.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/%E9%BB%83%E5%AE%8F%E6%88%90%E5%8F%B0%E7%81%A3%E9%98%BF%E6%88%90%E4%B8%96%E7%95%8C%E5%81%89%E4%BA%BA%E8%B2%A1%E7%A5%9E%E7%B8%BD%E7%B5%B12026%E5%8F%83%E9%81%B8%E5%98%89%E7%BE%A9%E5%B8%82%E9%95%B7.jpg/330px-%E9%BB%83%E5%AE%8F%E6%88%90%E5%8F%B0%E7%81%A3%E9%98%BF%E6%88%90%E4%B8%96%E7%95%8C%E5%81%89%E4%BA%BA%E8%B2%A1%E7%A5%9E%E7%B8%BD%E7%B5%B12026%E5%8F%83%E9%81%B8%E5%98%89%E7%BE%A9%E5%B8%82%E9%95%B7.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"}]},{"county":"屏东县","electorate":670027,"cands":[{"no":1,"name":"苏清泉","party":"中国国民党","color":"#000099","img":"../img/r16_1.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/%E8%98%87%E6%B8%85%E6%B3%89%E8%82%96%E5%83%8F.jpg/330px-%E8%98%87%E6%B8%85%E6%B3%89%E8%82%96%E5%83%8F.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":2,"name":"周春米","party":"民主进步党","color":"#1B9431","img":"../img/r16_2.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/%E5%91%A8%E6%98%A5%E7%B1%B3%E7%B8%A3%E9%95%B7.jpg/330px-%E5%91%A8%E6%98%A5%E7%B1%B3%E7%B8%A3%E9%95%B7.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"}]},{"county":"花莲县","electorate":null,"cands":[{"no":1,"name":"魏嘉贤","party":"无党籍","color":"#000000","img":"../img/r17_1.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/%E9%AD%8F%E5%98%89%E8%B3%A2%E8%AD%B0%E5%93%A1.jpg/330px-%E9%AD%8F%E5%98%89%E8%B3%A2%E8%AD%B0%E5%93%A1.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":2,"name":"张峻","party":"无党籍","color":"#000000","img":"../img/花蓮_2_張峻.jpg","img_src":"https://www.msn.com/zh-tw/news/national/张峻抛震撼弹-当选花莲县长将-普发1万元-普发总比乱发好/ar-AA23H6xw"},{"no":3,"name":"游淑贞","party":"中国国民党","color":"#000099","img":"../img/r17_3.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/%E6%B8%B8%E6%B7%91%E8%B2%9E%EF%BC%8C2026%E5%B9%B4%E8%8A%B1%E8%93%AE%E7%B8%A3%E9%95%B7%E9%81%B8%E8%88%89%E5%80%99%E9%81%B8%E4%BA%BA%E8%82%96%E5%83%8F%E7%85%A7.jpg/330px-%E6%B8%B8%E6%B7%91%E8%B2%9E%EF%BC%8C2026%E5%B9%B4%E8%8A%B1%E8%93%AE%E7%B8%A3%E9%95%B7%E9%81%B8%E8%88%89%E5%80%99%E9%81%B8%E4%BA%BA%E8%82%96%E5%83%8F%E7%85%A7.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":4,"name":"罗佩秦","party":"无党籍","color":"#999999","img":"../img/花蓮_4_羅佩秦.jpg","imgsrc":"https://news.ltn.com.tw/news/politics/breakingnews/5467216"}]},{"county":"台东县","electorate":176528,"cands":[{"no":1,"name":"李吴颖智","party":"无党籍","color":"#000000","img":"../img/臺東_1_李吳穎智.jpg","img_src":"https://tw.news.yahoo.com/台东县长选情惊天巨变-阿美族子弟-李吴颖智宣布参选成三脚督-021207971.html"},{"no":2,"name":"陈莹","party":"民主进步党","color":"#1B9431","img":"../img/r18_2.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/%E9%99%B3%E7%91%A9%E5%A7%94%E5%93%A1_1.jpg/330px-%E9%99%B3%E7%91%A9%E5%A7%94%E5%93%A1_1.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":3,"name":"王志伟","party":"无党籍","color":"#000000","img":"../img/臺東_3_王志偉.jpg","img_src":"https://chem.nsysu.edu.tw/王志伟/"},{"no":4,"name":"吴秀华","party":"中国国民党","color":"#000099","img":"../img/r18_4.jpg","imgsrc":"https://upload.wikimedia.org/wikipedia/commons/a/a8/%E5%90%B3%E7%A7%80%E8%8F%AF%E8%AD%B0%E9%95%B7.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"}]},{"county":"澎湖县","electorate":92310,"cands":[{"no":1,"name":"许智富","party":"无党籍","color":"#000000","img":"../img/澎湖_1_許智富.jpg","imgsrc":"https://www.minews.com.tw/2026/03/15964/"},{"no":2,"name":"周倪安","party":"台湾团结联盟","color":"#C69E6A","img":"../img/r19_2.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/%E5%91%A8%E5%80%AA%E5%AE%89%E5%A7%94%E5%93%A1.jpg/330px-%E5%91%A8%E5%80%AA%E5%AE%89%E5%A7%94%E5%93%A1.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":3,"name":"叶竹林","party":"无党籍","color":"#000000","img":"../img/r19_3.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/2018_%E8%91%89%E7%AB%B9%E6%9E%97.jpg/330px-2018_%E8%91%89%E7%AB%B9%E6%9E%97.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":4,"name":"吴淑瑾","party":"民主进步党","color":"#1B9431","img":"../img/r19_4.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/2026_11_08_%E5%90%B3%E6%B7%91%E7%91%BE.jpg/330px-2026_11_08_%E5%90%B3%E6%B7%91%E7%91%BE.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":5,"name":"陈振中","party":"中国国民党","color":"#000099","img":"../img/澎湖_5_陳振中.jpg","img_src":"https://tw.news.yahoo.com/澎湖-代志-阿中来打拼-国民党县长提名人陈振中宣布投入县长选举-142907128.html"},{"no":6,"name":"陈尽川","party":"无党籍","color":"#000000","img":"../img/澎湖_6_陳盡川.jpg","imgsrc":"https://ctinews.com/news/items/ogxwOO2gxG"}]},{"county":"金门县","electorate":121150,"cands":[{"no":1,"name":"张国威","party":"无党籍","color":"#000000","img":"../img/金門_1_張國威.jpg","img_src":"https://news.ltn.com.tw/news/politics/breakingnews/5649141"},{"no":2,"name":"李文良","party":"无党籍","color":"#000000","img":"../img/金門_2_李文良.jpg","img_src":"https://www.msn.com/zh-tw/一般/一般/参选金门县长原因曝-李文良-盼打造年轻人敢筑梦的地方/ar-AA23OL18"},{"no":3,"name":"洪和成","party":"无党籍","color":"#000000","img":"../img/金門_3_洪和成.jpg","imgsrc":"https://news.ltn.com.tw/news/politics/breakingnews/4500824"},{"no":4,"name":"张火木","party":"无党籍","color":"#000000","img":"../img/金門_4_張火木.jpg","img_src":"https://shopee.tw/金门古今战史-稻田出版-张火木著-i.10878966.24563661469"},{"no":5,"name":"陈玉珍","party":"中国国民党","color":"#000099","img":"../img/r20_5.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/%E9%99%B3%E7%8E%89%E7%8F%8D%E5%A7%94%E5%93%A1_2.jpg/330px-%E9%99%B3%E7%8E%89%E7%8F%8D%E5%A7%94%E5%93%A1_2.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":6,"name":"梁文韬","party":"无党籍","color":"#000000","img":"../img/金門_6_梁文韜.jpg","img_src":"https://www.msn.com/zh-tw/news/national/金门县长之争现-第三者-成大教授梁文韬宣布参选/ar-AA281FbF"},{"no":7,"name":"黄世团","party":"无党籍","color":"#000000","img":"../img/金門_7_黃世團.jpg","imgsrc":"https://udn.com/news/story/124652/9730288"}]},{"county":"连江县","electorate":11679,"cands":[{"no":1,"name":"王忠铭","party":"中国国民党","color":"#000099","img":"../img/r21_1.jpg","imgsrc":"https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/%E7%8E%8B%E5%BF%A0%E9%8A%98.jpg/330px-%E7%8E%8B%E5%BF%A0%E9%8A%98.jpg?utm_source=zh.wikipedia.org&utm_campaign=api&utm_content=thumbnail"},{"no":2,"name":"曹尔元","party":"无党籍","color":"#000000","img":"../img/連江_2_曹爾元.jpg","img_src":"https://www.mirrormedia.mg/external/setn_1855714"}]}]};
+const C = DATA.counties, REF = DATA.referendum;
+const LS = 'vote115_state_v1';
+const MQ = window.matchMedia('(max-width:720px)');
+const STORE = localStorage;
+const REDUCE = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+let S = { counties:{}, ref:{yes:null,no:null}, ts:null };
+let ALLOPEN = false, SORT = 'no', USER_SORT = false;
+const N = {};   // county -> {box, els, nums, data}
+
+const T0 = new Date('2026-11-28T08:00:00+08:00');
+const TC = new Date('2026-11-28T16:00:00+08:00');
+const $ = id => document.getElementById(id);
+const fmt = n => n==null ? '—' : n.toLocaleString('en-US');
+
+function tick(){
+  const now = new Date();
+  $('clock').textContent = now.toLocaleTimeString('zh-TW',{hour12:false,timeZone:'Asia/Taipei'});
+  const p = $('phase'), t = now.getTime();
+  if (t < T0) { p.className='phase'; p.textContent='投票日开始前'; }
+  else if (t < TC.getTime()){ p.className='phase live'; p.textContent='投票中・距截止 '+Math.ceil((TC-now)/60000)+' 分'; }
+  else { p.className='phase count'; p.textContent='开票中・随开票所更新'; }
+}
+setInterval(tick,1000); tick();
+
+/* 建卡：DOM 只建一次 */
+function fillHost(hostId, list){
+  const host=$(hostId);
+  list.forEach(x=>{
+    const art=document.createElement('article');
+    art.className='county'; art.id='c-'+x.county;
+    const el=x.electorate? fmt(x.electorate):'—';
+    art.innerHTML='<header class="ch"><h3>'+x.county+'</h3>'+
+      '<div class="meta">选举人数 '+el+'<span class="caret">▾</span></div></header>'+
+      '<div class="cands"></div>';
+    const box=art.querySelector('.cands');
+    const els={}, nums={};
+    x.cands.forEach(c=>{
+      const d=document.createElement('div');
+      d.className='cand'; d.dataset.n=c.name; d.style.setProperty('--pc', c.color||'#555');
+      d.innerHTML=(c.img
+          ? '<div class="ph"><img src="'+c.img+'" alt="'+c.name+'" loading="lazy" onerror="this.parentNode.textContent=\''+c.name.slice(0,1)+'\'"></div>'
+          : '<div class="ph">'+c.name.slice(0,1)+'</div>')+
+        '<div><div class="nm"><span class="no">'+c.no+'</span>'+c.name+'</div>'+
+        '<div class="pt">'+c.party+'</div></div>'+
+        '<div class="num"><b class="zero">—</b><span>—</span></div>';
+      box.appendChild(d);
+      els[c.name]=d; nums[c.name]={b:d.querySelector('.num b'), s:d.querySelector('.num span')};
+    });
+    host.appendChild(art);
+    N[x.county]={box, els, nums, data:x};
+    art.querySelector('.ch').addEventListener('click',()=>{ if(MQ.matches) art.classList.toggle('open'); });
+    art.classList.toggle('open', ALLOPEN || !MQ.matches);
+  });
+}
+function build(){ fillHost('six', C.slice(0,6)); fillHost('rest', C.slice(6)); }
+
+/* FLIP 换位 */
+function flip(box, seq){
+  if (REDUCE){ seq.forEach(el=>box.appendChild(el)); return; }
+  const before=new Map();
+  [...box.children].forEach(el=>before.set(el.dataset.n, el.getBoundingClientRect().top));
+  seq.forEach(el=>box.appendChild(el));
+  seq.forEach(el=>{
+    const t0=before.get(el.dataset.n);
+    if (t0==null) return;
+    const dy=t0-el.getBoundingClientRect().top;
+    if (Math.abs(dy)<2) return;
+    el.style.transition='none';
+    el.style.transform='translateY('+dy+'px)';
+    el.style.zIndex='6';
+    requestAnimationFrame(()=>{
+      el.style.transition='transform .5s cubic-bezier(.2,.85,.25,1)';
+      el.style.transform='translateY(0)';
+      setTimeout(()=>{ el.style.transition=''; el.style.zIndex=''; },560);
+    });
+  });
+}
+
+/* 更新数字与顺序 */
+function paint(animate){
+  let total=0;
+  C.forEach(x=>{
+    const n=N[x.county], m=S.counties[x.county]||null;
+    let sum=0, has=false;
+    x.cands.forEach(c=>{ const v=m?m[c.name]:null; if(v!=null){ sum+=v; has=true; } });
+    x.cands.forEach(c=>{
+      const v=m?m[c.name]:null, cell=n.nums[c.name], prev=cell.b.dataset.v;
+      if(v==null){
+        cell.b.textContent='—'; cell.s.textContent='—'; cell.b.classList.add('zero');
+      } else {
+        total++;
+        cell.b.textContent=fmt(v); cell.b.classList.remove('zero');
+        cell.s.textContent=(has&&sum)?(v/sum*100).toFixed(2)+'%':'—';
+        if(prev!==String(v)){
+          cell.b.dataset.v=String(v);
+          if(animate && !REDUCE){ cell.b.classList.remove('flash'); void cell.b.offsetWidth; cell.b.classList.add('flash'); }
+        }
+      }
+    });
+    const seq = SORT==='v'
+      ? x.cands.map((c,i)=>({c,v:m?m[c.name]:null}))
+          .sort((a,b)=>{
+            const av=a.v, bv=b.v;
+            if(av==null&&bv==null) return a.c.no-b.c.no;
+            if(av==null) return 1;
+            if(bv==null) return -1;
+            return bv-av || a.c.no-b.c.no;
+          }).map(o=>n.els[o.c.name])
+      : x.cands.slice().sort((a,b)=>a.no-b.no).map(c=>n.els[c.name]);
+    flip(n.box, seq);
+    let lead=null, best=-1;
+    x.cands.forEach(c=>{ const v=m?m[c.name]:null; if(v!=null&&v>best){best=v;lead=c.name;} });
+    x.cands.forEach(c=>{
+      n.els[c.name].classList.toggle('lead', SORT==='v' && best>0 && lead===c.name);
+    });
+  });
+  return total;
+}
+
+function paintRef(){
+  const y=S.ref.yes, n=S.ref.no, base=(y!=null&&n!=null)?(y+n):0;
+  $('nYes').textContent=fmt(y); $('nNo').textContent=fmt(n);
+  $('fYes').style.width=base?(y/base*100)+'%':'0%';
+  $('fNo').style.width =base?(n/base*100)+'%':'0%';
+  $('fTh').style.width =y!=null?Math.min(100,y/REF.threshold*100)+'%':'0%';
+  $('nTh').textContent  =(y!=null?fmt(y):'—')+' / '+fmt(REF.threshold);
+}
+
+function render(animate){
+  let has=false;
+  C.forEach(x=>{ const m=S.counties[x.county]; if(m) x.cands.forEach(c=>{ if(m[c.name]!=null) has=true; }); });
+  if(!USER_SORT && SORT!==(has?'v':'no')){ SORT=has?'v':'no'; syncSeg(); }
+  const total=paint(animate!==false);
+  paintRef();
+  $('status').textContent = S.ts
+    ? '已套用资料・更新 '+S.ts+'（'+total+' 位候选人有票数；排序＝'+(SORT==='v'?'票数降幂':'号次')+'）'
+    : '尚未取得开票数字；“—”代表官方尚未公布。本页不会自行推估或填入任何数字。';
+}
+function syncSeg(){
+  [...$('sortSeg').children].forEach(b=>b.classList.toggle('on', b.dataset.m===SORT));
+  $('sortHint').textContent = SORT==='v'
+    ? '目前依票数降幂；数字更新时卡片会滑动换位，可切回号次检视。'
+    : '目前依号次；一旦有票数会自动改用票数降幂（换位有动画）。';
+}
+
+/* 索引与切换 */
+function buildIndex(){
+  $('index').innerHTML = C.map(x=>'<button class="chip" data-c="'+x.county+'">'+x.county+'</button>').join('');
+  $('index').addEventListener('click',e=>{
+    const b=e.target.closest('.chip'); if(!b) return;
+    const el=document.getElementById('c-'+b.dataset.c); if(!el) return;
+    el.classList.add('open'); el.scrollIntoView({block:'start'});
+  });
+  $('allBtn').onclick=()=>{
+    ALLOPEN=!ALLOPEN;
+    document.querySelectorAll('.county').forEach(el=>el.classList.toggle('open',ALLOPEN||!MQ.matches));
+    $('allBtn').textContent = ALLOPEN? '全部收起':'全部展开';
+  };
+  $('sortSeg').addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    SORT=b.dataset.m; USER_SORT=true; syncSeg(); render(true);
+  });
+}
+
+/* 资料 */
+$('refCase').textContent=REF.case; $('refTopic').textContent=REF.topic; $('refNote').textContent=REF.note;
+
+function normalize(obj){
+  const out={};
+  Object.keys(obj).forEach(k=>{
+    const v=obj[k];
+    if(Array.isArray(v)){ out[k]={}; v.forEach(r=>{ if(r&&r.name) out[k][r.name]=+r.v; }); }
+    else if(typeof v==='number'){
+      C.forEach(x=>{ if(x.cands.some(c=>c.name===k)){ out[x.county]=out[x.county]||{}; out[x.county][k]=v; } });
+    }
+  });
+  return out;
+}
+function applyText(txt){
+  txt=(txt||'').trim();
+  if(!txt) return '没有内容';
+  let obj=null;
+  if(txt[0]==='{'||txt[0]==='['){ try{obj=JSON.parse(txt);}catch(e){ return 'JSON 格式错误：'+e.message; } }
+  if(obj && !Array.isArray(obj)){
+    S.counties=normalize(obj); if(obj.__ref) S.ref=obj.__ref;
+  } else {
+    let hit=0;
+    txt.split(/[\n,]/).forEach(line=>{
+      const p=line.trim().split(/\s+/); if(p.length<2) return;
+      const name=p[p.length-2], num=+p[p.length-1].replace(/,/g,'');
+      if(!isFinite(num)) return;
+      C.forEach(x=>{
+        if(x.cands.some(c=>c.name===name)){
+          S.counties[x.county]=S.counties[x.county]||{};
+          S.counties[x.county][name]=num; hit++;
+        }
+      });
+    });
+    if(!hit) return '找不到候选人姓名，请确认格式';
+  }
+  S.ts=new Date().toLocaleString('zh-TW',{hour12:false});
+  STORE.setItem(LS,JSON.stringify(S)); render(true);
+  return '已套用（'+S.ts+'）';
+}
+function loadLS(){
+  try{ const s=JSON.parse(STORE.getItem(LS)||'null'); if(s&&s.counties) S=s; }catch(e){}
+}
+async function loadFile(){
+  try{
+    const r=await fetch('../vote_data.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok) throw 0;
+    const j=await r.json();
+    S.counties=normalize(j); if(j.__ref) S.ref=j.__ref;
+    S.ts=new Date().toLocaleString('zh-TW',{hour12:false});
+    STORE.setItem(LS,JSON.stringify(S)); render(true);
+    $('msg').textContent='已读取 ../vote_data.json';
+  }catch(e){}
+}
+$('toggle').onclick=()=>{ const b=$('body'); b.hidden=!b.hidden; $('toggle').textContent=b.hidden?'汇入面板':'收起面板'; };
+$('imp').onclick=()=>{ $('msg').textContent=applyText($('ta').value); };
+$('clr').onclick=()=>{ STORE.removeItem(LS); S={counties:{},ref:{yes:null,no:null},ts:null}; SORT='no'; USER_SORT=false; syncSeg(); render(false); $('msg').textContent='已清除本机资料'; };
+$('reload').onclick=loadFile;
+MQ.addEventListener('change',()=>{ document.querySelectorAll('.county').forEach(el=>el.classList.toggle('open',ALLOPEN||!MQ.matches)); });
+
+build(); buildIndex(); syncSeg();
+loadLS(); render(false); loadFile();
+setInterval(()=>{ if(new Date()>TC) loadFile(); },60000);
+
+</script>
+</body>
+</html>
