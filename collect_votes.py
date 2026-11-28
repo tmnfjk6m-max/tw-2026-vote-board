@@ -1,200 +1,213 @@
 # -*- coding: utf-8 -*-
-"""即時票數收集器：抓 ETtoday 東森開票（市長＋議員），產出 vote_data.json。
-- 市長／公投：ballotReport.php7 一次抓全台
-- 議員：每個縣市一個 fragment（cec_data/json/html_alderman_<code>_A03.html）
-只用公開頁面，不繞驗證；數字原樣轉錄，不推算。
+"""即時票數收集器 v2（2026-11-28 修正）
+
+問題：v1 抓 ETtoday 的舊片段（A01/A02/A03 html 細節頁），該批片段已停用／陳舊，票數全為 0，
+      等於把「0」當真實票數覆蓋全站，屬致命錯誤。
+
+現在：
+- 市長：ETtoday 官方開票 JSON（`cec_data/json/html_ballotReport_A05.json?ts=`），
+        結構化、每分鐘更新（實測 17:36→17:37 更新一次，蔣萬安 380,678→381,324）。
+        涵蓋 22 縣市、81 位市長候選人，含 number / name / party / votes / vote_rate / elected。
+- 議員：ET 的 JSON 只給政黨席次彙總（councilor_seats），沒有逐候選人票數；
+        CEC 官方節點樹與 TVBS 公開 JSON 對一般 HTTP 客戶端回 403（防盜鏈／WAF）。
+        因此議員改走「有數才算」：解析 ET 議員片段，全部為 0 就**不輸出 councils 鍵**，
+        由頁面顯示「—（尚未公布）」，絕不以 0 冒充。
+
+設計原則：
+1. 不推算、不插值、不以百分比反推票數。
+2. 來源失效或全 0 → 不覆蓋既有好資料（保留上一版並標 stale）。
+3. 只讀公開頁面，不繞驗證、不破防盜鏈；每輪請求 ≤ 25 次。
 """
-import json, os, re, subprocess, time, unicodedata, difflib
-from concurrent.futures import ThreadPoolExecutor
+import difflib
+import hashlib
+import json
+import os
+import re
+import subprocess
+import time
+import unicodedata
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-E = 'https://www.ettoday.net/events/election2026/'
-H = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36',
-     'Referer': 'https://www.ettoday.net/events/election2026/alderman.php7'}
-CODES = {'63000': '臺北市', '65000': '新北市', '68000': '桃園市', '66000': '臺中市', '67000': '臺南市', '64000': '高雄市',
-         '10017': '基隆市', '10018': '新竹市', '10004': '新竹縣', '10005': '苗栗縣', '10007': '彰化縣', '10008': '南投縣',
-         '10009': '雲林縣', '10020': '嘉義市', '10010': '嘉義縣', '10013': '屏東縣', '10002': '宜蘭縣', '10015': '花蓮縣',
-         '10014': '臺東縣', '10016': '澎湖縣', '09020': '金門縣', '09007': '連江縣'}
+ET = 'https://www.ettoday.net/events/election2026/'
+JSON_URL = ET + 'cec_data/json/html_ballotReport_A05.json?ts=%d'
+UA = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
+      '(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36')
+
+CODES = {'63000': '臺北市', '65000': '新北市', '68000': '桃園市', '66000': '臺中市', '67000': '臺南市',
+         '64000': '高雄市', '10017': '基隆市', '10018': '新竹市', '10004': '新竹縣', '10005': '苗栗縣',
+         '10007': '彰化縣', '10008': '南投縣', '10009': '雲林縣', '10020': '嘉義市', '10010': '嘉義縣',
+         '10013': '屏東縣', '10002': '宜蘭縣', '10015': '花蓮縣', '10014': '臺東縣', '10016': '澎湖縣',
+         '09020': '金門縣', '09007': '連江縣'}
 
 
-def fetch(url):
-    """只接受 HTTP 200 且非空頁；404／5xx 一律視為失敗，避免靜默回傳 0 票。"""
+def fetch(url, referer=ET + 'ballotReport.php7', timeout=25):
+    """回傳 (body, http_code)；非 200 或太短一律視為失敗，避免靜默回傳 0 票。"""
     for _ in range(2):
-        r = subprocess.run(['curl', '-sL', '-m', '25', '-H', 'User-Agent: '+H['User-Agent'],
-                            '-H', 'Referer: '+H['Referer'], '-w', '\n%{http_code}', url],
-                           capture_output=True)
+        r = subprocess.run(['curl', '-s', '-m', str(timeout), '--compressed',
+                            '-H', 'User-Agent: ' + UA,
+                            '-H', 'Referer: ' + referer,
+                            '-H', 'Accept: */*',
+                            '-H', 'Accept-Language: zh-TW,zh;q=0.9',
+                            url, '-w', '\n%{http_code}'], capture_output=True)
         if r.returncode == 0:
             raw = r.stdout.decode('utf-8', 'replace')
             body, _, code = raw.rpartition('\n')
-            if code.strip() == '200' and len(body) > 2000:
-                return body
+            if code.strip() == '200' and len(body) > 500:
+                return body, 200
         time.sleep(1)
-    return ''
+    return '', 0
 
 
-def try_cec():
-    """中選會官方票數；開票後才提供，抓不到回 (None, 'unavailable')。"""
-    for u in ('https://vote.cec.gov.tw/2026-local/api/v1/votes.json',
-              'https://vote.cec.gov.tw/2026-local/assets/data/votes.json'):
-        raw = fetch(u)
-        if raw.lstrip()[:1] in ('{', '['):
-            try:
-                return json.loads(raw), 'ok'
-            except Exception:
-                pass
-    return None, 'unavailable'
-
-
-def norm(s):
-    return s.replace('台', '臺').replace(' ', '').strip()
+def norm_county(s):
+    return (s or '').replace('台', '臺').replace(' ', '').strip()
 
 
 def nkey(s):
-    """姓名正規化：統一全形、去掉間隔號與空白、常見異體字歸一，供跨來源比對。"""
-    s = unicodedata.normalize('NFKC', s)
+    s = unicodedata.normalize('NFKC', s or '')
     s = s.translate(str.maketrans({'黄': '黃', '姗': '姍', '勲': '勳', '啓': '啟', '祐': '佑',
                                    '峯': '峰', '羣': '群', '爲': '為', '衆': '眾'}))
     return re.sub(r'[．.·‧\u00b7•\s]', '', s)
 
 
-def match_name(scraped, data_names):
-    """把抓來的姓名對回名單上的寫法（異體字、間隔號、空白差異）。"""
+def match_name(scraped, names):
     n = nkey(scraped)
-    for d in data_names:
+    for d in names:
         if nkey(d) == n:
             return d
-    close = difflib.get_close_matches(n, [nkey(d) for d in data_names], n=1, cutoff=0.75)
+    close = difflib.get_close_matches(n, [nkey(d) for d in names], n=1, cutoff=0.75)
     if close:
-        for d in data_names:
+        for d in names:
             if nkey(d) == close[0]:
                 return d
-    return scraped
+    return None
 
 
-def parse_mayor_frag(html):
-    total = {}
-    for rm in re.finditer(r'<td>\s*(\d+)\.\s*([^<]+?)\s*</td>\s*<td[^>]*>\s*([\d,]+)\s*</td>', html, re.S):
-        name = rm.group(2).strip()
-        total[name] = total.get(name, 0) + int(rm.group(3).replace(',', ''))
-    return total
+def collect_mayor(data_mayor):
+    body, code = fetch(JSON_URL % int(time.time() * 1000))
+    if code != 200:
+        return None, 'mayor http %s' % code
+    try:
+        d = json.loads(body)
+    except Exception as e:
+        return None, 'mayor json %s' % e
+    if not isinstance(d.get('cities'), dict):
+        return None, 'mayor schema'
 
-
-def parse_mayor(html):
-    out, ref = {}, {}
-    i = html.find('id="mayor"')
-    if i > 0:
-        seg = html[i:html.find('id="ref"') if html.find('id="ref"') > i else len(html)]
-        chunks = seg.split('<div class="box_0"')
-        for ch in chunks[1:]:
-            m = re.search(r'class="title s_1">([^<]+)', ch)
-            if not m:
+    out, unmatched = {}, []
+    for city in d['cities'].values():
+        county = norm_county(city.get('name'))
+        board = next((x for x in data_mayor if norm_county(x['county']) == county), None)
+        names = [c['name'] for c in board['cands']] if board else []
+        for c in city.get('mayor', {}).get('candidates', []):
+            nm = match_name(c.get('name'), names) or c.get('name')
+            if names and nm not in names:
+                unmatched.append('%s/%s' % (county, c.get('name')))
+            if c.get('votes') is None:
                 continue
-            county = norm(m.group(1))
-            for pm in re.finditer(r'class="name">(.*?)</div>.*?class="num">(.*?)</div>', ch, re.S):
-                nm = re.sub(r'<[^>]+>', '', pm.group(1))
-                nm = re.sub(r'\s+', ' ', nm).strip()
-                mm = re.match(r'(\d+)\.\s*(.+)', nm)
-                vm = re.search(r'([\d,]+)\s*票', pm.group(2))
-                if mm and vm:
-                    out.setdefault(county, {})[mm.group(2).strip()] = int(vm.group(1).replace(',', ''))
-    # 公投（頁面只給百分比與票數時才採用，抓不到就略過）
-    for m in re.finditer(r'有效同意票[^0-9]{0,20}([\d,]+)', html):
-        pass
-    return out, ref
+            out.setdefault(county, {})[nm] = int(c['votes'])
+    meta = {'updated_at': d.get('updated_at'), 'status': d.get('status'),
+            'unmatched': unmatched}
+    return out, meta
 
 
-def parse_ald(html, data_c):
-    areas = []
-    for m in re.finditer(r'<!--\s*第(\d+)區 開始-->', html):
-        areas.append((int(m.group(1)), m.end()))
-    tables = []
+def parse_ald(text):
+    """議員片段：以 <!--第NN區 開始--> 切段，抓 `號.姓名` + `票數`。"""
+    areas = [(int(m.group(1)), m.end()) for m in re.finditer(r'<!--\s*第(\d+)區 開始-->', text)]
+    res = {}
     for idx, (no, start) in enumerate(areas):
-        end = areas[idx + 1][1] if idx + 1 < len(areas) else len(html)
-        chunk = html[start:end]
-        cands = {}
-        for rm in re.finditer(r'<td[^>]*>\s*(\d+)\.\s*([^<]+?)\s*</td>\s*<td>\s*([\d,]+)\s*票', chunk, re.S):
-            cands[rm.group(2).strip()] = int(rm.group(3).replace(',', ''))
-        if cands:
-            tables.append((no, cands))
-    out = {}
-    for no, cands in tables:
-        best, score = None, -1
-        for a in data_c:
-            inter = len(set(cands) & {c['name'] for c in a['cands']})
-            if inter > score:
-                best, score = a, inter
-        if best and score > 0:
-            out.setdefault(best['name_needed'] if 'name_needed' in best else best['name'], cands)
-    return out
+        end = areas[idx + 1][1] if idx + 1 < len(areas) else len(text)
+        chunk = text[start:end]
+        rows = re.findall(r'<td[^>]*>\s*(\d+)\.\s*([^<]+?)\s*</td>\s*<td[^>]*>\s*([\d,]+)\s*票',
+                          chunk, re.S)
+        if rows:
+            res[no] = {re.sub(r'\s+', '', n): int(v.replace(',', '')) for _, n, v in rows}
+    return res
+
+
+def collect_council(data_council):
+    """只有當解析出的票數總和 > 0 才回傳；全 0 視為尚未公布。"""
+    total, out = 0, {}
+    for code, county in CODES.items():
+        body, _ = fetch(ET + 'cec_data/json/html_alderman_%s_A02.html' % code,
+                        referer=ET + 'alderman.php7', timeout=20)
+        if not body:
+            continue
+        parsed = parse_ald(body)
+        if not parsed:
+            continue
+        board = next((x for x in data_council if norm_county(x['county']) == norm_county(county)), None)
+        if not board:
+            continue
+        for area_no, cands in parsed.items():
+            if not cands:
+                continue
+            total += sum(cands.values())
+            area = board['areas'][area_no - 1] if 1 <= area_no <= len(board['areas']) else None
+            if not area:
+                continue
+            names = [c['name'] for c in area['cands']]
+            merged = {}
+            for nm, v in cands.items():
+                merged[match_name(nm, names) or nm] = v
+            out.setdefault(county, {})[area['name']] = merged
+    return (out if total > 0 else None), total
 
 
 def main():
-    data_c = json.load(open(os.path.join(BASE, 'data_council.json')))
-    def mayor_one(code):
-        return CODES[code], fetch(E + f'cec_data/json/html_mayor_{code}_A02.html')
-    with ThreadPoolExecutor(8) as ex:
-        mayors = {c: parse_mayor_frag(h) for c, h in ex.map(mayor_one, CODES.keys())}
+    data_mayor = json.load(open(os.path.join(BASE, 'data_mayor.json')))
+    data_council = json.load(open(os.path.join(BASE, 'data_council.json')))
 
-    council = {}
-    def one(code):
-        county = CODES[code]
-        html = fetch(E + f'cec_data/json/html_alderman_{code}_A03.html')
-        return county, html
-    with ThreadPoolExecutor(8) as ex:
-        frags = dict(ex.map(one, CODES.keys()))
+    counties, mmeta = collect_mayor(data_mayor)
+    if not counties:
+        print('FAIL 市長來源異常：%s，保留舊 vote_data.json' % mmeta)
+        raise SystemExit(1)
+    total_mayor = sum(len(v) for v in counties.values())
+    if total_mayor < 78:  # 81 人，容許極少數缺漏
+        print('FAIL 市長人數異常 %d<78，保留舊檔' % total_mayor)
+        raise SystemExit(1)
 
-    for county, html in frags.items():
-        dc = next(x for x in data_c if x['county'] == county)['areas']
-        rows = []
-        for m in re.finditer(r'<!--\s*第(\d+)區 開始-->', html):
-            rows.append((int(m.group(1)), m.end()))
-        for idx, (no, start) in enumerate(rows):
-            end = rows[idx + 1][1] if idx + 1 < len(rows) else len(html)
-            chunk = html[start:end]
-            cands = {}
-            for rm in re.finditer(r'<td[^>]*>\s*(\d+)\.\s*([^<]+?)\s*</td>\s*<td>\s*([\d,]+)\s*票', chunk, re.S):
-                cands[rm.group(2).strip()] = int(rm.group(3).replace(',', ''))
-            if not cands:
-                continue
-            best, score = None, -1
-            for a in dc:
-                inter = len(set(cands) & {c['name'] for c in a['cands']})
-                if inter > score:
-                    best, score = a, inter
-            if (not best or score == 0) and 1 <= no <= len(dc):
-                best, score = dc[no - 1], 1
-            if best and score > 0:
-                names = [z['name'] for z in best['cands']]
-                cands = {match_name(k, names): v for k, v in cands.items()}
-                council.setdefault(county, {})[best['name']] = cands
-
-    # 中選會接口目前不存在（vote.cec.gov.tw/2026-local/api/*.json 實測 403），先停用；
-    # 待確認可用端點後再把 CEC_ENABLED 打開，避免每次都打兩支 403。
-    CEC_ENABLED = False
-    cec, cec_state = (try_cec() if CEC_ENABLED else (None, 'disabled'))
-    if isinstance(cec, dict) and isinstance(cec.get('counties'), dict):
-        for county, cands in cec['counties'].items():
-            for name, v in cands.items():
-                mayors.setdefault(county, {})[name] = v
-        cec_state = 'merged'
+    councils, ctotal = collect_council(data_council)
 
     payload = {
-        "generated": time.strftime('%Y-%m-%d %H:%M:%S'),
-        "__meta": {"source": "ETtoday 東森即時開票（各家電視台報票）" + ("＋中選會官方" if cec_state == 'merged' else ""),
-                   "ts": time.strftime('%H:%M:%S'), "cec": cec_state,
-                   "note": "非中選會公告；最終結果以中選會為準"},
-        "counties": mayors,
-        "councils": council,
-        "mayor_cand_count": sum(len(v) for v in mayors.values()),
-        "council_cand_count": sum(len(v) for a in council.values() for v in a.values()),
+        'generated': time.strftime('%Y-%m-%d %H:%M:%S'),
+        '__meta': {
+            'source': 'ETtoday 東森即時開票（各家電視台報票）',
+            'updated_at': mmeta.get('updated_at'),
+            'status': mmeta.get('status'),
+            'fetched_at': time.strftime('%H:%M:%S'),
+            'mayor': 'ok',
+            'council': ('ok' if councils else 'pending'),
+            'council_note': ('' if councils else '議員逐候選人票數尚未公布（ET／CEC／TVBS 皆無可用數字）'),
+            'unmatched': mmeta.get('unmatched', []),
+            'note': '非中選會公告；最終結果以中選會為準',
+        },
+        'counties': counties,
+        'mayor_cand_count': total_mayor,
     }
-    # 防呆：來源全掛時不可覆蓋既有票數（否則整站靜默歸零）
-    if payload['mayor_cand_count'] == 0 or payload['council_cand_count'] == 0:
-        print('FAIL 來源異常：市長 %d 人／議員 %d 人，保留舊 vote_data.json' %
-              (payload['mayor_cand_count'], payload['council_cand_count']))
+    if councils:
+        payload['councils'] = councils
+        payload['council_cand_count'] = sum(len(v) for a in councils.values() for v in a.values())
+
+    path = os.path.join(BASE, 'vote_data.json')
+    old = None
+    if os.path.exists(path):
+        try:
+            old = json.load(open(path))
+        except Exception:
+            old = None
+    old_total = sum(sum(v.values()) for v in old['counties'].values()) if old and old.get('counties') else 0
+    new_total = sum(sum(v.values()) for v in counties.values())
+    if old_total > 0 and new_total < old_total * 0.5:
+        print('WARN 票數大幅回退（舊 %d → 新 %d），保留舊檔' % (old_total, new_total))
         raise SystemExit(1)
-    json.dump(payload, open(os.path.join(BASE, 'vote_data.json'), 'w'), ensure_ascii=False)
-    print('mayor', payload['mayor_cand_count'], 'council', payload['council_cand_count'], payload['generated'])
+    if old:
+        json.dump(old, open(path + '.bak', 'w'), ensure_ascii=False)
+
+    json.dump(payload, open(path, 'w'), ensure_ascii=False, indent=1)
+    h = hashlib.sha1(json.dumps(payload.get('counties'), sort_keys=True).encode()).hexdigest()[:10]
+    print('mayor %d 人 / 議員 %s / 票數合計 %d / ET更新 %s / hash %s'
+          % (total_mayor, ('%d 人' % payload.get('council_cand_count')) if councils else 'pending',
+             new_total, mmeta.get('updated_at'), h))
 
 
 if __name__ == '__main__':

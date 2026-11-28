@@ -651,11 +651,20 @@ function buildIndex(){
 $('refCase').textContent=REF.case; $('refTopic').textContent=REF.topic; $('refNote').textContent=REF.note;
 
 function normalize(obj){
+  // 支援三種形狀：
+  //  ① {縣市: [{name,v}]}       ② {縣市: {姓名:票數}}（vote_data.json 實體）
+  //  ③ {姓名: 票數}（扁平，需反查縣市）
   const out={};
-  Object.keys(obj).forEach(k=>{
+  const known=k=>C.some(x=>x.county===k);
+  Object.keys(obj||{}).forEach(k=>{
     const v=obj[k];
-    if(Array.isArray(v)){ out[k]={}; v.forEach(r=>{ if(r&&r.name) out[k][r.name]=+r.v; }); }
-    else if(typeof v==='number'){
+    if(Array.isArray(v)){
+      out[k]=Object.assign(out[k]||{}, {}); v.forEach(r=>{ if(r&&r.name) out[k][r.name]=+r.v; });
+    } else if(v && typeof v==='object' && known(k)){
+      const flat={}; let got=false;
+      Object.keys(v).forEach(kk=>{ if(typeof v[kk]==='number'){ flat[kk]=v[kk]; got=true; } });
+      if(got) out[k]=Object.assign(out[k]||{}, flat);
+    } else if(typeof v==='number'){
       C.forEach(x=>{ if(x.cands.some(c=>c.name===k)){ out[x.county]=out[x.county]||{}; out[x.county][k]=v; } });
     }
   });
@@ -693,8 +702,12 @@ function loadLS(){
   S.councils=S.councils||{};
 }
 async function loadFile(){
+  // 資料來源：本地跑→同目錄；GitHub Pages→raw 的 data 分支（不受 Pages 10 builds/小時限制與 CDN 10 分鐘快取影響）
+  const DATA_URL = /github\.io$/.test(location.hostname)
+    ? 'https://raw.githubusercontent.com/tmnfjk6m-max/tw-2026-vote-board/data/vote_data.json'
+    : 'vote_data.json';
   try{
-    const r=await fetch('vote_data.json?t='+Date.now(),{cache:'no-store'});
+    const r=await fetch(DATA_URL+'?t='+Date.now(),{cache:'no-store'});
     if(!r.ok) throw 0;
     const j=await r.json();
     // E-059：來源全 0 時不套用，避免把「尚未開票」誤顯示成真實 0 票
@@ -705,12 +718,24 @@ async function loadFile(){
       $('msg').textContent='開票中：來源目前回報 0 票，尚未套用（避免誤判為真實 0 票）';
       render(true); return;
     }
-    if(j.councils && typeof j.councils==='object') S.councils=j.councils;
+    // 議員尚未公布時清空舊值，避免沿用上一版殘留數字
+    const meta=j.__meta||{};
+    if(meta.council==='ok' && j.councils && typeof j.councils==='object') S.councils=j.councils;
+    else if(meta.council && meta.council!=='ok') S.councils={};
+    else if(j.councils && typeof j.councils==='object') S.councils=j.councils;
     S.counties=normalize(j); if(j.__ref) S.ref=j.__ref;
-    S.meta=j.__meta||null;
+    S.meta=meta;
     S.ts=new Date().toLocaleString('zh-TW',{hour12:false});
     STORE.setItem(LS,JSON.stringify(S)); render(true);
-    $('msg').textContent='已讀取 vote_data.json';
+    let st='已讀取 '+(meta.source||'vote_data.json');
+    if(meta.updated_at){
+      const et=new Date(meta.updated_at);
+      const age=Math.round((Date.now()-et.getTime())/60000);
+      st+=' · 來源更新 '+et.toLocaleTimeString('zh-TW',{hour12:false});
+      if(age>5) st+='（已落後 '+age+' 分鐘，來源可能暫停）';
+    }
+    if(meta.council==='pending') st+=' · 議員票數尚未公布';
+    $('msg').textContent=st+' · 每 20 秒自動更新';
   }catch(e){}
 }
 $('toggle').onclick=()=>{ const b=$('body'); b.hidden=!b.hidden; $('toggle').textContent=b.hidden?'匯入面板':'收起面板'; };
