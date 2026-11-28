@@ -697,6 +697,14 @@ async function loadFile(){
     const r=await fetch('vote_data.json?t='+Date.now(),{cache:'no-store'});
     if(!r.ok) throw 0;
     const j=await r.json();
+    // E-059：來源全 0 時不套用，避免把「尚未開票」誤顯示成真實 0 票
+    const sumV=o=>Object.values(o||{}).reduce((a,v)=>a+(typeof v==='number'?v:(v&&typeof v==='object'?sumV(v):0)),0);
+    const totalVotes=sumV(j.counties)+sumV(j.councils);
+    if(totalVotes===0){
+      S.meta=j.__meta||null; S.ts=null;
+      $('msg').textContent='開票中：來源目前回報 0 票，尚未套用（避免誤判為真實 0 票）';
+      render(true); return;
+    }
     if(j.councils && typeof j.councils==='object') S.councils=j.councils;
     S.counties=normalize(j); if(j.__ref) S.ref=j.__ref;
     S.meta=j.__meta||null;
