@@ -108,17 +108,19 @@ SCRIPT = '''
       setMode(b.getAttribute('data-lang') === 'zh-Hans' ? 'hans' : 'hant');
     });
     setMode(first, false);
-    if (first === 'hans') {
-      new MutationObserver(function(list){
-        if (mode !== 'hans') return;
-        list.forEach(function(m){
-          if (m.type === 'characterData' && store.has(m.target) && m.target.nodeValue !== conv(store.get(m.target)))
-            store.set(m.target, m.target.nodeValue);
-        });
-        clearTimeout(tm);
-        tm = setTimeout(function(){ if (mode === 'hans') convertAll(document.body || document.documentElement); }, 120);
-      }).observe(document.body, {childList:true, subtree:true, characterData:true});
-    }
+    /* 一律監看：不論一開始是繁或简，之後切换或 60 秒資料更新都能跟上 */
+    new MutationObserver(function(list){
+      if (mode !== 'hans') return;
+      list.forEach(function(m){
+        if (m.type === 'characterData' && store.has(m.target) && m.target.nodeValue !== conv(store.get(m.target)))
+          store.set(m.target, m.target.nodeValue);
+      });
+      clearTimeout(tm);
+      tm = setTimeout(function(){ if (mode === 'hans') convertAll(document.body || document.documentElement); }, 80);
+    }).observe(document.body, {childList:true, subtree:true, characterData:true});
+    window.addEventListener('load', function(){
+      if (mode === 'hans') convertAll(document.body || document.documentElement);
+    });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
