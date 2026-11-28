@@ -5,11 +5,11 @@
 # 推到 data 分支則不觸發 Pages 建置，前端改讀 raw.githubusercontent.com/<repo>/data/vote_data.json（立即生效）。
 # 用法：nohup caffeinate -i ./live_poll.sh > /tmp/live_poll.log 2>&1 &
 BASE="$(cd "$(dirname "$0")" && pwd)"     # 主工作區（main）
-DATA="${DATA_WT:-/tmp/tw-data}"           # 資料分支工作區
+DATA="${DATA_WT:-$HOME/DoubaoWork/board-data}"   # 資料分支工作區（家目錄，重開機不失效）
 INTERVAL=60
 ENDLINE="2026-11-29 02:00"
-LOCK="$BASE/.poll.lock"
-GITLOCK="$BASE/.gitop.lock"
+LOCK="/tmp/voteboard-poll.lock"
+GITLOCK="/tmp/voteboard-git.lock"
 log(){ echo "[$(date '+%F %T')] $*"; }
 
 if ! mkdir "$LOCK" 2>/dev/null; then
@@ -31,6 +31,8 @@ while :; do
     if [ "$H" != "$LAST" ]; then
       if mkdir "$GITLOCK" 2>/dev/null; then
         OK=1
+        # 先與遠端對齊，避免分叉導致 push 被拒
+        ( cd "$DATA" && git fetch -q origin data && git reset -q --hard origin/data ) || OK=0
         cp "$BASE/vote_data.json" "$DATA/vote_data.json" || OK=0
         if [ "$OK" = 1 ] && ( cd "$DATA" \
              && git add vote_data.json \
