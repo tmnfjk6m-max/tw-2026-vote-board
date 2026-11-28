@@ -880,6 +880,7 @@ async function loadFile(){
     S.ts=fmtDataTs(S.meta, S.generated) || new Date().toLocaleString('zh-TW',{hour12:false});
     STORE.setItem(LS,JSON.stringify(S)); render(true);
     $('msg').textContent = branch==='data_fallback' ? '已讀取 vote_data.json（main 取不到，退回 data 分支）' : (branch==='data' ? '已讀取 vote_data.json（data 分支，CEC 較新快照）' : '已讀取 vote_data.json（main 分支，CEC）');
+    if(j.__meta && j.__meta.ended){ $('msg').textContent='開票已結束：'+(j.__meta.ended_note||'本頁為最後一版資料，最終結果以中選會公告為準。'); }
   }catch(e){}
 }
 $('toggle').onclick=()=>{ const b=$('body'); b.hidden=!b.hidden; $('toggle').textContent=b.hidden?'匯入面板':'收起面板'; };
