@@ -623,7 +623,7 @@ function render(animate){
     ? '已套用資料・更新 '+S.ts+(S.meta&&S.meta.source?'（來源：'+S.meta.source+'；'+(S.meta.ts||'')+'）':'')+
       (S.meta&&S.meta.ftv_gate&&S.meta.ftv_gate.state==='live'&&S.meta.conflict_count>0
         ? '；民視交叉校對：'+S.meta.conflict_count+' 處差異（參考，非計票依據）' : '')+
-      '｜縣市長 '+total+' 位'+(S.councils&&Object.keys(S.councils).length?'、議員 '+ctotal+' 位有票數':'、議員票數暫停（原東森來源停用）')+'；排序＝'+(SORT==='v'?'票數降冪':'號次')
+      '｜縣市長 '+total+' 位'+(S.councils&&Object.keys(S.councils).length?'、議員 '+ctotal+' 位有票數':'、議員層級暫不提供')+'；排序＝'+(SORT==='v'?'票數降冪':'號次')
     : '尚未取得開票數字；「—」代表官方尚未公布。本頁不會自行推估或填入任何數字。';
   var srcEl = $('voteSrcNote');
   if(srcEl){
