@@ -189,6 +189,18 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
 .srow span{color:var(--dim)}
 .srow b{color:var(--gold);font-variant-numeric:tabular-nums}
 @media(max-width:720px){.gcards{grid-template-columns:repeat(2,1fr)}.gtable{grid-template-columns:repeat(2,1fr);gap:5px}.srow{font-size:11.5px;padding:5px 8px}}
+
+.newsbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:9px}
+.news{display:flex;gap:8px;align-items:baseline;font-size:12.5px;line-height:1.65;flex-wrap:wrap}
+.nt{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;flex:0 0 auto}
+.nwin{color:var(--gold);font-weight:700}
+.ncon{color:#aab6d0;font-weight:700}
+.nsrc{font-size:11px}
+.bdg{font-size:10px;padding:1px 6px;border-radius:6px;margin-left:5px;vertical-align:1px;white-space:nowrap;display:inline-block}
+.bdg.w{background:var(--gold);color:#0b1020;font-weight:800}
+.bdg.l{background:rgba(255,255,255,.14);color:#cfd9f2}
+.cand.won{box-shadow:inset 0 0 0 2px rgba(232,200,119,.8);background:rgba(232,200,119,.12)}
+.cand.won .ph{box-shadow:0 0 0 2px rgba(232,200,119,.85)}
 </style>
 </head>
 <body>
@@ -255,6 +267,12 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
   </div>
   <p class="rule" id="sortHint" style="margin:2px 0 8px">排序：预设依号次；一旦有票数，自动改为票数降幂，换位时卡片会滑动。</p>
 
+
+  <div class="sec"><h2>最新消息</h2><span class="hint">候选人自行宣布当选／败选，非中选会公告</span></div>
+  <section class="newsbox" id="newsBox">
+    <div id="newsList"></div>
+    <p class="rule">来源：候选人本人或竞选团队公开发文。自行宣布当选不等于中选会正式公告；本页只转述并附原始连结，不做判定、不代为宣布。</p>
+  </section>
   <div class="sec"><h2>六都</h2><span class="hint">依号次排列，非依声量</span></div>
   <div class="grid6" id="six"></div>
 
@@ -271,6 +289,7 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
     </div>
     <p id="status">尚未取得开票数字；“—”代表官方尚未公布。本页不会自行推估或填入任何数字。</p>
     <div id="body" hidden>
+      <p>新闻墙：把 <code>../news_data.json</code> 放同目录（格式见 repo 内范例），宣布讯息会即时出现在“最新消息”并在头像上加金框与皇冠。</p>
       <p>① 贴上 JSON：<code>{"台北市":[{"name":"蒋万安","v":123456}]}</code>，亦接受 <code>{"蒋万安":123456}</code>。<br>
          ② 每行“姓名 票数”，行首可加县市。<br>
          ③ 把 <code>../vote_data.json</code> 放同资料夹，开页自动读取（开票后每 60 秒轮询）。</p>
@@ -529,8 +548,51 @@ $('reload').onclick=loadFile;
 MQ.addEventListener('change',()=>{ document.querySelectorAll('.county').forEach(el=>el.classList.toggle('open',ALLOPEN||!MQ.matches)); });
 
 build(); buildIndex(); syncSeg();
-loadLS(); render(false); loadFile();
-setInterval(()=>{ if(new Date()>TC) loadFile(); },60000);
+
+/* ── 新闻墙：候选人自行宣布（来源导向，不代判） ── */
+function clearMarks(){
+  C.forEach(x=>x.cands.forEach(c=>{
+    const el=N[x.county].els[c.name];
+    el.classList.remove('won');
+    const o=el.querySelector('.bdg'); if(o) o.remove();
+  }));
+}
+function applyNews(list){
+  clearMarks();
+  const items=(list||[]).slice().sort((a,b)=>String(b.t||'').localeCompare(String(a.t||'')));
+  items.forEach(it=>{
+    const box=N[it.county]; if(!box||!box.els[it.name]) return;
+    const el=box.els[it.name], nm=el.querySelector('.nm');
+    const b=document.createElement('span');
+    b.className='bdg '+(it.type==='win'?'w':'l');
+    b.textContent=it.type==='win'?'👑 宣布当选':'宣布败选';
+    nm.appendChild(b);
+    if(it.type==='win') el.classList.add('won');
+  });
+  const host=$('newsList');
+  if(!host) return;
+  host.innerHTML = items.length ? items.map(it=>{
+    const win=it.type==='win';
+    return '<div class="news"><span class="nt">'+(it.t||'')+'</span>'+
+      '<b>'+it.county+'・'+it.name+'</b>'+
+      '<span class="'+(win?'nwin':'ncon')+'">'+(win?'宣布当选':'宣布败选')+'</span>'+
+      '<span>'+(it.text||'')+'</span>'+
+      (it.src?'<a class="nsrc" href="'+it.src+'" target="_blank" rel="noopener">原始贴文 ↗</a>':'')+
+      '</div>';
+  }).join('') : '<div class="news"><span class="nt">—</span>尚无宣布。把 ../news_data.json 放到同目录即自动显示（60 秒轮询）。</div>';
+}
+async function loadNews(){
+  try{
+    const r=await fetch('../news_data.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok) throw 0;
+    const j=await r.json();
+    applyNews(j.items? j.items : j);
+  }catch(e){ applyNews(NEWS_CACHE); }
+}
+const NEWS_CACHE=[];
+
+loadLS(); render(false); loadFile(); loadNews();
+setInterval(()=>{ if(new Date()>TC) loadFile(); loadNews(); },60000);
 
 </script>
 </body>

@@ -1,40 +1,32 @@
-# 交接：2026 九合一開票匯總平台（v2／動態排序版）
+# 交接：2026 九合一開票匯總（v3／選舉目標＋雙語版）
 
-> 更新時間：2026-11-28 13:5x（UTC+8）｜交接碼 338（v1）→ 本版重新 register
-> 專案目錄：`/Users/chenhaowei/DoubaoWork/chats/2026-11-28/new-chat-37`
+> 2026-11-28｜交接碼見 register 回報｜目錄 `~/DoubaoWork/chats/2026-11-28/new-chat-37`
 
-## 目前狀態（一句話）
-線上版 https://tmnfjk6m-max.github.io/tw-2026-vote-board/ 已是「動態排序卡片」版：同一縣市內票數高者自動升到第一列，票數更新時有 FLIP 滑動換位動畫；無票數時維持依號次。
+## 線上
+- 繁：https://tmnfjk6m-max.github.io/tw-2026-vote-board/
+- 簡：https://tmnfjk6m-max.github.io/tw-2026-vote-board/zh-hans/
+- 倉庫 https://github.com/tmnfjk6m-max/tw-2026-vote-board ｜Release v1.3.0
 
-## 本版（v1.2.0）做了什麼
-- `template.html` 的 `render()` 改為三層：`has`（是否有任何票數）→ 決定 `SORT`（'v' 票數降冪／'no' 號次）→ `paint()` 更新數字 → `flip()` 換位。
-- DOM 只建一次（`fillHost()` 建卡、`N[縣市]` 存 box/els/nums），之後只改文字與順序，避免重繪導致動畫失效。
-- `flip()` 用 FLIP：記錄舊 `getBoundingClientRect().top`、`appendChild` 重排、補 `translateY` 差再歸零，500ms ease；`prefers-reduced-motion` 時直接換位不補間。
-- 數字變動加 `.flash` 金色閃動；票數降冪模式下第一名卡片加 `.lead` 淡金底（僅反映票數，非背書）。
-- 工具列加「依號次／依票數」切換（`SORT` 使用者手動選過就 `USER_SORT=true`，不再自動切換）。
-- 百分比改以「該縣市已輸入票數總和」為分母。
+## 本版改動
+1. 新增「選舉目標」區塊：縣市長 22 席（每縣市 1 人、最高票）、議員 919 席（直轄 381＋縣市 538、複數選區取前 N）、村里長 7,780 席（每里 1 人）、公投 1 案（單一結果）；另註鄉鎮市長及區長 204、代表 2,126。
+2. 22 縣市議員應選名額表（合計 919，已核對算術）。議員候選人數各縣市未取得可靠來源，僅註明「依中選會名單公告」——不填假數。
+3. 標題「全國性公民投票」→「公民投票」（對大陸讀者友善）。
+4. 簡體版 `zh-hans/index.html`，用 `zhconv` 轉換；header 有繁↔簡切換鈕。
 
-## 修掉的兩個 bug（重要，勿回退）
-1. `render()` 原本先 `paint()` 再切 `SORT`，第一輪仍依號次 → 改成先判 `has` 再 `paint()`。
-2. 號次分支誤寫 `a.c.no-b.c.no`（`a` 是候選人不是 `{c,v}`）→ 造成 `Cannot read properties of undefined (reading 'no')` 使整個 `paint()` 中斷 → 已改 `a.no-b.no`。
+## 簡體版產生的坑（勿踩）
+- 圖片檔名含中文字（如 `img/臺北_2_林志成.jpg`），直接全文轉換會把 臺→台 弄壞路徑 → 必須先把 `img/*.jpg` 與 `vote_data.json` 乙太佔位保護，轉完再還原，並加 `../` 前綴（簡版在子目錄）。
+- 屬性值若為路徑類（http、.html、./）不轉，其餘（如 data-*、aria）照轉。
 
-## 驗證方式（已跑過）
-把 `vote_data.json` 放同目錄並以本機 http 服務打開，headless Chrome `--dump-dom` 檢查：
-- 81 張 `.cand` 全數渲染；
-- 臺北市灌 沈伯洋900／蔣萬安800／郭璽100 後，DOM 順序為 沈→蔣→郭→（其餘依號次）；
-- 排序切換鈕狀態切到 `v`、`.lead` 標記 1 張。
+## 指令
+- 繁：`python3 build.py` → `bash sync_github.sh "訊息"`（會自動帶上 zh-hans 與 HANDOFF.md）
+- 簡：改完繁版後重跑 zhconv 產 `zh-hans/index.html`（腳本邏輯見上，勿只改其中一版）
+- 升版：`gh release create vX.Y.Z --title ... --notes ...`
 
-## 關鍵路徑與指令
-- 改版流程：改 `template.html` → `python3 build.py` → `bash sync_github.sh "訊息"` → `gh release create v1.2.0`
-- `sync_github.sh` 會把最新 `交接_2026九合一*` 複製成 repo 的 `HANDOFF.md`
-- 倉庫 https://github.com/tmnfjk6m-max/tw-2026-vote-board ｜Pages https://tmnfjk6m-max.github.io/tw-2026-vote-board/
-- 資料契約：`S.counties[縣市][姓名]=票數`；localStorage `vote115_state_v1`；60 秒輪詢 `vote_data.json`
+## 仍未完成
+- 官網「豆有絕活」投稿缺姓名／手機／豆包工作 UID。
+- 抖音第三話題 `#自从我开始用豆包工作` 未綁真話題。
+- 魏造文無肖像（80/81）；花蓮縣選舉人數「—」。
+- 各縣市議員「候選人數」無可靠來源。
 
-## 仍未完成／已知缺口
-- 官網「豆有絕活」投稿：卡在缺姓名／手機／豆包工作 UID 三個必填值（封面用 `shots/01-desktop-hero.png`）。
-- 抖音圖文第三話題 `#自从我开始用豆包工作` 只落成純文字、未綁真話題。
-- 魏造文（基隆市長候選人）仍無肖像（80/81）；花蓮縣選舉人數從缺顯示「—」。
-- CEC 即時票數 API 仍無法穩定逆向，資料靠貼 JSON／逐行文字／`vote_data.json`。
-
-## 原則（不可違反）
-全程繁體中文；**不得捏造或推估票數**，未取得前一律「—」；卡片順序只反映票數或號次，不做評價背書；肖像誤植可回報下架；每次推版附 repo 與該版 Release 連結。
+## 原則
+繁體為主、另出簡體；票數不得捏造；卡片排序只反映票數或號次，非當選門檻、非背書；每版附 repo＋Release。
