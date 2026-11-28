@@ -375,7 +375,8 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
       <li>議員候選人名單、號次、選區與肖像：<a href="https://elections.olc.tw/" target="_blank" rel="noopener">選舉黃頁</a>（olc.tw）轉載之中選會候選人登記資料；登記照即候選人報名時所繳照片，非另行合成</li>
       <li>候選人肖像：維基百科／Wikimedia Commons 公開授權圖檔，及新聞媒體、候選人公開社群頁面之公開照片，僅供候選人身分辨識，不作商業使用；無法取得者以政黨色與姓名首字代之。肖像若有誤植或當事人要求移除，回報即下架</li>
       <li>公投案號：第 22 案（依中選會計票網站標示）；主文全文以中選會投票公報為準</li>
-      <li>交叉校對／參考（非計票依據）：民視新聞「2026 九合一大選看民視」即時開票 — <a href="https://topic.ftvnews.com.tw/2026election/index2" target="_blank" rel="noopener">topic.ftvnews.com.tw/2026election/index2</a>。該頁僅呈現「部分領先者」（以直轄市為主的領先候選人），非全量計票；本頁票數一律以 ETtoday 東森即時開票（各家電視台報票）為主源，民視僅用於交叉比對差異，不以其數字補值或改寫任何票數，最終結果以中選會公告為準</li>
+      <li><b>計票（即時・現行主源）</b>：民視新聞「2026 九合一大選看民視」即時開票 — <a href="https://topic.ftvnews.com.tw/2026election/index2" target="_blank" rel="noopener">topic.ftvnews.com.tw/2026election/index2</a>。本頁市長票數以此為準（該頁呈現直轄市長領先候選人，每市 2 位；非全量、非最終結果）；最終結果以中選會公告為準</li>
+      <li><b>暫停使用</b>：ETtoday 東森即時開票（原主源）。其開票所覆蓋率偏低，同一時刻票數僅為民視的 1/7～1/38，自 2026-11-28 17:55 起暫停，不再顯示其票數</li>
     </ul>
     <p class="disc">
       本頁為公開資訊的視覺化彙整工具，<b>不是官方計票系統</b>，不代表任何政黨、候選人或公投立場，亦不做勝負預測、民調推估或政治評論。
@@ -621,7 +622,7 @@ function render(animate){
     ? '已套用資料・更新 '+S.ts+(S.meta&&S.meta.source?'（來源：'+S.meta.source+'；'+(S.meta.ts||'')+'）':'')+
       (S.meta&&S.meta.ftv_gate&&S.meta.ftv_gate.state==='live'&&S.meta.conflict_count>0
         ? '；民視交叉校對：'+S.meta.conflict_count+' 處差異（參考，非計票依據）' : '')+
-      '｜縣市長 '+total+' 位、議員 '+ctotal+' 位有票數；排序＝'+(SORT==='v'?'票數降冪':'號次')
+      '｜縣市長 '+total+' 位'+(S.councils&&Object.keys(S.councils).length?'、議員 '+ctotal+' 位有票數':'、議員票數暫停（原東森來源停用）')+'；排序＝'+(SORT==='v'?'票數降冪':'號次')
     : '尚未取得開票數字；「—」代表官方尚未公布。本頁不會自行推估或填入任何數字。';
 }
 function syncSeg(){
