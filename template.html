@@ -323,6 +323,7 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
   <div class="sec"><h2>最新消息</h2><span class="hint">候選人自行宣布當選／敗選，非中選會公告</span></div>
   <section class="newsbox" id="newsBox">
     <div id="newsList"></div>
+    <p class="rule" id="voteSrcNote" hidden></p>
     <p class="rule">來源：候選人本人或競選團隊公開發文。自行宣布當選不等於中選會正式公告；本頁只轉述並附原始連結，不做判定、不代為宣布。</p>
     <p class="rule"><b>自動「票數已鎖定」的條件（最保守）</b>：縣市長為單一席次，當第一名領先票數 > 該縣市「尚未開出之票數上限」（＝選舉人數－已開票數）時，其他人即便把剩餘票全部拿走也無法超越，才標記。中選會<b>沒有</b>提前宣布當選的公式，最終仍以其公告為準。</p>
   </section>
@@ -624,6 +625,84 @@ function render(animate){
         ? '；民視交叉校對：'+S.meta.conflict_count+' 處差異（參考，非計票依據）' : '')+
       '｜縣市長 '+total+' 位'+(S.councils&&Object.keys(S.councils).length?'、議員 '+ctotal+' 位有票數':'、議員票數暫停（原東森來源停用）')+'；排序＝'+(SORT==='v'?'票數降冪':'號次')
     : '尚未取得開票數字；「—」代表官方尚未公布。本頁不會自行推估或填入任何數字。';
+  var srcEl = $('voteSrcNote');
+  if(srcEl){
+    srcEl.hidden = false;
+    srcEl.textContent = buildSrcNote(S.meta);
+  }
+}
+
+/* E-064：最新一筆資料來源說明（欄位驅動，缺值降級；不寫死媒體名稱與快照數字） */
+function metaLabel(meta){
+  return (meta && (meta.source_label || meta.label)) || '';
+}
+function srcLabelOf(s){
+  return (s && (s.label || s.name || s.id)) || '';
+}
+function fmtDataTs(meta){
+  var t = (meta && (meta.update_at || meta.updated_at || meta.ts)) || '';
+  if(!t) return '';
+  if(t.indexOf('T') > -1){
+    var d = new Date(t);
+    if(!isNaN(d)) return d.toLocaleString('zh-TW',{hour12:false}).replace(/:\d{2}$/,'');
+  }
+  if(/^\d{1,2}:\d{2}(:\d{2})?$/.test(t)) return t + '（當日）';
+  return t;
+}
+function buildSrcNote(meta){
+  var OFF = ['disabled','unavailable','error','failed','down','offline'];
+  var srcs = (meta && Array.isArray(meta.sources)) ? meta.sources : [];
+  var parts = [];
+  if(!srcs.length){
+    parts.push('來源：未標示');
+    parts.push('非最終結果，以中選會公告為準');
+    return parts.join('｜');
+  }
+  var primary = null, primaryOther = null;
+  for(var i=0;i<srcs.length;i++){
+    var x = srcs[i];
+    if(x && x.role==='primary'){
+      if(x.status==='live'){ primary = x; break; }
+      if(!primaryOther) primaryOther = x;
+    }
+  }
+  if(!primary) primary = primaryOther;
+  if(primary){
+    var pName = metaLabel(meta) || (primary.label || primary.name) || '未標示';
+    var dt = fmtDataTs(meta);
+    var pStatus = (primary.status === undefined || primary.status === null) ? '狀態未提供' : primary.status;
+    var pHead = primary.status==='live' ? '現行主源：'+pName : '主源暫停（狀態：'+pStatus+'）';
+    parts.push(pHead + (dt ? '（資料時間 '+dt+'）' : ''));
+  }
+  var cross=[], off=[], aux=[], unknown=[];
+  srcs.forEach(function(s){
+    if(!s || s.role==='primary') return;
+    if(s.role==='crosscheck'){ cross.push(s); return; }
+    if(OFF.indexOf(s.status) > -1){ off.push(s); return; }
+    if(s.status==='live'){ aux.push(s); return; }
+    unknown.push(s);
+  });
+  cross.forEach(function(s){
+    var ar = (typeof s.agree_rate === 'number') ? '（一致率 '+Math.round(s.agree_rate*100)+'%）' : '';
+    parts.push('旁證：'+srcLabelOf(s)+ar+'，僅供參考、不作計票依據');
+  });
+  aux.forEach(function(s){
+    var nm = s.label || s.name;
+    parts.push('輔助比對：'+(nm ? nm : s.id+'（輔助比對）')+'（不列入計票）');
+  });
+  if(off.length){
+    parts.push('已停用或不可用：'+off.map(function(s){
+      var nm = s.label || s.name;
+      return nm ? nm : s.id+'（已停用／不可用）';
+    }).join('、'));
+  }
+  unknown.forEach(function(s){
+    var nm = srcLabelOf(s) || '未標示';
+    var st = (s.status === undefined || s.status === null) ? '狀態未提供' : ('狀態：'+s.status);
+    parts.push('狀態未知：'+nm+'（'+st+'）');
+  });
+  parts.push('非最終結果，以中選會公告為準');
+  return parts.join('｜');
 }
 function syncSeg(){
   [...$('sortSeg').children].forEach(b=>b.classList.toggle('on', b.dataset.m===SORT));
