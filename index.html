@@ -697,8 +697,12 @@ function loadLS(){
   S.councils=S.councils||{};
 }
 async function loadFile(){
+  // GitHub Pages 改讀 data 分支 raw：立即生效，不受 Pages max-age=600 與 10 builds/小時軟限
+  const DATA_URL = /github\.io$/.test(location.hostname)
+    ? 'https://raw.githubusercontent.com/tmnfjk6m-max/tw-2026-vote-board/data/vote_data.json'
+    : 'vote_data.json';
   try{
-    const r=await fetch('vote_data.json?t='+Date.now(),{cache:'no-store'});
+    const r=await fetch(DATA_URL+'?t='+Date.now(),{cache:'no-store'});
     if(!r.ok) throw 0;
     const j=await r.json();
     // E-059：來源全 0 時不套用，避免把「尚未開票」誤顯示成真實 0 票
@@ -771,113 +775,5 @@ loadLS(); render(false); loadFile(); loadNews();
 setInterval(()=>{ loadFile(); loadNews(); },20000);
 
 </script>
-
-<script>
-/* 同頁雙語：頁首「繁／简」切換，就地轉換、不重新載入；記住上次選擇 */
-(function(){
-  var ZH = {"淨":"净","駿":"骏","園":"园","搶":"抢","態":"态","吳":"吴","潔":"洁","閻":"阎","風":"风","蘇":"苏","載":"载","韻":"韵","戰":"战","樂":"乐","嶢":"峣","進":"进","聲":"声","詠":"咏","綱":"纲","圍":"围","璿":"璇","崗":"岗","處":"处","徹":"彻","蘭":"兰","還":"还","陽":"阳","顯":"显","設":"设","幾":"几","萬":"万","頂":"顶","閱":"阅","龔":"龚","過":"过","統":"统","乾":"干","敗":"败","塊":"块","憲":"宪","曆":"历","個":"个","鄧":"邓","瀅":"滢","義":"义","區":"区","題":"题","連":"连","詢":"询","參":"参","說":"说","楓":"枫","權":"权","築":"筑","驊":"骅","來":"来","蓋":"盖","夾":"夹","錠":"锭","誠":"诚","檔":"档","贏":"赢","鈺":"钰","貼":"贴","無":"无","該":"该","湯":"汤","楨":"桢","鈞":"钧","燦":"灿","東":"东","剛":"刚","愛":"爱","頁":"页","齡":"龄","將":"将","與":"与","賚":"赉","孫":"孙","準":"准","舉":"举","勛":"勋","覺":"觉","濤":"涛","麗":"丽","薈":"荟","應":"应","書":"书","暉":"晖","議":"议","崑":"昆","傳":"传","紅":"红","鴻":"鸿","標":"标","夠":"够","輸":"输","門":"门","導":"导","馬":"马","辦":"办","頭":"头","牆":"墙","複":"复","親":"亲","執":"执","選":"选","倫":"伦","訊":"讯","璽":"玺","絲":"丝","額":"额","圖":"图","啟":"启","穎":"颖","蒼":"苍","繳":"缴","峯":"峰","燈":"灯","鄒":"邹","許":"许","鋒":"锋","眾":"众","網":"网","憶":"忆","內":"内","懷":"怀","韓":"韩","數":"数","號":"号","腳":"脚","頤":"颐","頻":"频","隊":"队","測":"测","貴":"贵","綠":"绿","兒":"儿","煒":"炜","齊":"齐","紹":"绍","鶴":"鹤","寬":"宽","暘":"旸","樹":"树","滄":"沧","雙":"双","冪":"幂","獻":"献","顗":"𫖮","綉":"绣","濟":"济","飛":"飞","鵬":"鹏","縣":"县","曉":"晓","賢":"贤","預":"预","蔣":"蒋","禮":"礼","廣":"广","陳":"陈","堯":"尧","綾":"绫","崢":"峥","銘":"铭","簡":"简","貞":"贞","維":"维","競":"竞","讀":"读","鎮":"镇","緯":"纬","澤":"泽","韋":"韦","論":"论","結":"结","於":"于","闕":"阙","會":"会","類":"类","彙":"汇","璉":"琏","條":"条","項":"项","馭":"驭","沒":"没","寳":"宝","漍":"𬇹","棟":"栋","發":"发","禕":"祎","識":"识","蓮":"莲","歐":"欧","記":"记","諺":"谚","燁":"烨","勞":"劳","約":"约","綸":"纶","灃":"沣","盧":"卢","漢":"汉","餘":"余","碩":"硕","總":"总","賓":"宾","藍":"蓝","並":"并","瓊":"琼","鄉":"乡","納":"纳","誌":"志","動":"动","貽":"贻","傑":"杰","負":"负","夢":"梦","宂":"冗","採":"采","則":"则","勳":"勋","錯":"错","檉":"柽","礙":"碍","欽":"钦","淵":"渊","現":"现","錡":"锜","鍾":"钟","廢":"废","確":"确","貿":"贸","祿":"禄","煇":"𪸩","寶":"宝","職":"职","愷":"恺","詩":"诗","勢":"势","羣":"群","據":"据","櫻":"樱","絢":"绚","業":"业","實":"实","螢":"萤","檢":"检","輕":"轻","瑋":"玮","煙":"烟","臺":"台","啓":"启","紘":"纮","馮":"冯","頓":"顿","倖":"幸","堅":"坚","勻":"匀","瑪":"玛","詒":"诒","纘":"缵","彈":"弹","凱":"凯","鄭":"郑","呂":"吕","豐":"丰","諾":"诺","劉":"刘","暫":"暂","聖":"圣","滿":"满","謀":"谋","聞":"闻","釋":"释","單":"单","儀":"仪","輝":"辉","認":"认","亂":"乱","靈":"灵","偉":"伟","躍":"跃","輔":"辅","純":"纯","時":"时","轄":"辖","軾":"轼","錢":"钱","範":"范","藝":"艺","軒":"轩","變":"变","熱":"热","鈴":"铃","屆":"届","龍":"龙","顏":"颜","國":"国","騏":"骐","昇":"升","閎":"闳","隨":"随","陞":"升","騰":"腾","贊":"赞","賴":"赖","謙":"谦","熒":"荧","曄":"晔","語":"语","姍":"姗","巖":"岩","詮":"诠","經":"经","蕭":"萧","揚":"扬","學":"学","璦":"瑷","臨":"临","計":"计","視":"视","減":"减","慶":"庆","聯":"联","順":"顺","閔":"闵","瑩":"莹","億":"亿","鑑":"鉴","譽":"誉","亞":"亚","請":"请","換":"换","錄":"录","顧":"顾","勝":"胜","決":"决","喬":"乔","轉":"转","轅":"辕","鉦":"钲","黨":"党","願":"愿","爾":"尔","盡":"尽","羅":"罗","張":"张","讓":"让","儲":"储","財":"财","聰":"聪","詳":"详","詔":"诏","審":"审","饒":"饶","貫":"贯","團":"团","軍":"军","謝":"谢","異":"异","樺":"桦","併":"并","興":"兴","長":"长","鍠":"锽","獨":"独","狀":"状","彥":"彦","終":"终","葉":"叶","評":"评","韜":"韬","綿":"绵","僅":"仅","灣":"湾","莊":"庄","強":"强","黃":"黄","資":"资","領":"领","匯":"汇","須":"须","楊":"杨","鳳":"凤","諭":"谕","續":"续","誤":"误","為":"为","調":"调","報":"报","賜":"赐","對":"对","獲":"获","壇":"坛","見":"见","拋":"抛","鋐":"𬭎","艷":"艳","輪":"轮","員":"员","綺":"绮","環":"环","體":"体","開":"开","誼":"谊","畢":"毕","樑":"梁","檻":"槛","組":"组","榮":"荣","華":"华","驚":"惊","陸":"陆","爭":"争","當":"当","銨":"铵","雲":"云","譚":"谭","倉":"仓","達":"达","畫":"画","靜":"静","錫":"锡","禎":"祯","機":"机","趙":"赵","錦":"锦","紀":"纪","場":"场","煥":"焕","鎖":"锁","瑤":"瑶","栢":"柏","鐘":"钟","頡":"颉"};
-  var KEY = 'voteboard-lang';
-  var ATTR = ['alt','title','placeholder','aria-label','content'];
-  var SKIP = /^(SCRIPT|STYLE|NOSCRIPT)$/;
-  var store = new Map();   /* textNode -> 繁體原文 */
-  var aStore = new Map();  /* element  -> {attr: 繁體原文} */
-  var tTitle = document.title;
-  var mode = 'hant', tm = null;
-
-  function conv(s){ return s.replace(/[\u4e00-\u9fa5]/g, function(c){ return ZH[c] || c; }); }
-
-  function convertAll(root){
-    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false), n, list = [];
-    while ((n = w.nextNode())){
-      if (!n.nodeValue || !/[\u4e00-\u9fa5]/.test(n.nodeValue)) continue;
-      if (n.parentNode && SKIP.test(n.parentNode.nodeName)) continue;
-      list.push(n);
-    }
-    list.forEach(function(t){
-      if (!store.has(t)) store.set(t, t.nodeValue);
-      var o = store.get(t);
-      if (t.nodeValue !== conv(o)) t.nodeValue = conv(o);
-    });
-    (root.querySelectorAll ? root.querySelectorAll('*') : []).forEach(function(el){
-      ATTR.forEach(function(a){
-        var v = el.getAttribute(a);
-        if (!v || !/[\u4e00-\u9fa5]/.test(v)) return;
-        var m = aStore.get(el) || {};
-        if (!(a in m)) m[a] = v;
-        aStore.set(el, m);
-        el.setAttribute(a, conv(m[a]));
-      });
-    });
-  }
-
-  function restoreAll(){
-    store.forEach(function(v, k){ k.nodeValue = v; });
-    aStore.forEach(function(m, el){ for (var a in m) el.setAttribute(a, m[a]); });
-    store.clear(); aStore.clear();
-  }
-
-  function paint(){
-    var sw = document.getElementById('langSw');
-    if (sw) {
-      Array.prototype.forEach.call(sw.querySelectorAll('button'), function(b){
-        var on = b.getAttribute('data-lang') === (mode === 'hans' ? 'zh-Hans' : 'zh-Hant');
-        b.className = on ? 'on' : '';
-        b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
-    }
-    document.documentElement.lang = (mode === 'hans' ? 'zh-Hans' : 'zh-Hant');
-    document.title = (mode === 'hans' ? conv(tTitle) : tTitle);
-  }
-
-  function setMode(m, persist){
-    mode = m;
-    if (m === 'hans') convertAll(document.body || document.documentElement);
-    else restoreAll();
-    paint();
-    if (persist !== false) {
-      try { localStorage.setItem(KEY, m); } catch(e){}
-      try {
-        var u = new URL(location.href);
-        u.searchParams.set('lang', m === 'hans' ? 'zh-Hans' : 'zh-Hant');
-        history.replaceState(null, '', u.toString());
-      } catch(e){}
-    }
-  }
-
-  var first = null;
-  try { first = localStorage.getItem(KEY); } catch(e){}
-  if (first !== 'hans' && first !== 'hant') {
-    var q = new URLSearchParams(location.search).get('lang');
-    if (q) first = /hans|cn|sg/i.test(q) ? 'hans' : 'hant';
-    else first = /^zh(-|_)?(cn|sg|hans)/i.test(navigator.language || '') ? 'hans' : 'hant';
-  }
-
-  function boot(){
-    var sw = document.getElementById('langSw');
-    if (sw) sw.addEventListener('click', function(e){
-      var b = e.target.closest ? e.target.closest('button') : null;
-      if (!b) return;
-      setMode(b.getAttribute('data-lang') === 'zh-Hans' ? 'hans' : 'hant');
-    });
-    setMode(first, false);
-    /* 一律監看：不論一開始是繁或简，之後切换或 60 秒資料更新都能跟上 */
-    new MutationObserver(function(list){
-      if (mode !== 'hans') return;
-      list.forEach(function(m){
-        if (m.type === 'characterData' && store.has(m.target) && m.target.nodeValue !== conv(store.get(m.target)))
-          store.set(m.target, m.target.nodeValue);
-      });
-      clearTimeout(tm);
-      tm = setTimeout(function(){ if (mode === 'hans') convertAll(document.body || document.documentElement); }, 80);
-    }).observe(document.body, {childList:true, subtree:true, characterData:true});
-    window.addEventListener('load', function(){
-      if (mode === 'hans') convertAll(document.body || document.documentElement);
-    });
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
-})();
-</script>
-
 </body>
 </html>

@@ -697,8 +697,12 @@ function loadLS(){
   S.councils=S.councils||{};
 }
 async function loadFile(){
+  // GitHub Pages 改讀 data 分支 raw：立即生效，不受 Pages max-age=600 與 10 builds/小時軟限
+  const DATA_URL = /github\.io$/.test(location.hostname)
+    ? 'https://raw.githubusercontent.com/tmnfjk6m-max/tw-2026-vote-board/data/vote_data.json'
+    : 'vote_data.json';
   try{
-    const r=await fetch('vote_data.json?t='+Date.now(),{cache:'no-store'});
+    const r=await fetch(DATA_URL+'?t='+Date.now(),{cache:'no-store'});
     if(!r.ok) throw 0;
     const j=await r.json();
     // E-059：來源全 0 時不套用，避免把「尚未開票」誤顯示成真實 0 票
