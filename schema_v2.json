@@ -1,0 +1,60 @@
+{
+  "schema_version": "2.0",
+  "updated": "2026-11-28",
+  "backward_compatible": "counties / station_report 形狀不變；councils / council_meta / referendum / coverage / __meta.heartbeat / __meta.sources 為新增欄位，舊前端讀不到時降級不影響市長渲染。",
+  "fields": {
+    "generated": {"type": "string", "format": "YYYY-MM-DD HH:MM:SS (CST)", "required": true, "rule": "每輪必寫，包含全敗／降級輪次。"},
+    "__meta": {
+      "type": "object",
+      "required": true,
+      "fields": {
+        "schema_version": {"type": "string", "const": "2.0"},
+        "source": {"type": "enum", "values": ["cec", "stale"], "required": true},
+        "ts": {"type": "string", "format": "ISO8601"},
+        "source_label": {"type": "string"},
+        "sources": {"type": "array", "item": {
+          "id": "string", "role": "primary|secondary", "kind": "mayor|council|referendum",
+          "status": "live|partial|pending|unavailable|stale|skipped",
+          "ts": "string|null", "weight": "number", "url": "string", "reason": "string?"
+        }, "rule": "頁面出現的每個數字必須可回溯到本陣列某個 id。"},
+        "heartbeat": {"type": "object", "fields": {
+          "round": "int", "started_at": "ISO8601", "finished_at": "ISO8601",
+          "duration_ms": "int", "mayor_ok": "bool", "council_status": "enum",
+          "referendum_status": "enum", "consecutive_fails": "int", "degraded": "bool",
+          "last_error": "string|null", "segments": "object"
+        }},
+        "coverage": {"type": "object", "desc": "同頂層 coverage 的副本，供狀態列判讀。"},
+        "note": {"type": "string"}
+      }
+    },
+    "counties": {"type": "object", "shape": "{縣市名: {候選人姓名: 得票數 int}}", "required": true, "rule": "形狀與 v1 完全不變；缺失不寫 0。"},
+    "councils": {"type": "object", "shape": "{縣市名: {選區名: {候選人姓名: 得票數 int}}}", "required": true, "rule": "無可用票數時為 {}；選區名與靜態名冊一致。"},
+    "council_meta": {"type": "object", "fields": {
+      "status": "live|pending|unavailable", "source": "string|null", "fetched_at": "string|null",
+      "areas": "array<{county, status, districts_done, districts_total, candidates}>",
+      "candidates": "int", "source_chain": "array<來源嘗試紀錄>", "unmatched": "array<string>", "note": "string"
+    }},
+    "mayor_cand_count": {"type": "int"},
+    "council_cand_count": {"type": "int", "rule": "pending 時 0。"},
+    "referendum": {"type": "object", "fields": {
+      "id": "string", "case": "string", "title": "string", "status": "pending|partial|final",
+      "electorate": "int|null", "threshold": "int|null", "yes": "int|null", "no": "int|null",
+      "valid_votes": "int|null", "invalid_votes": "int|null", "total_votes": "int|null",
+      "turnout": "int|null", "turnout_rate": "number|null", "reported": "int|null", "total": "int|null",
+      "threshold_pass": "bool|null", "source": "string|null", "ts": "string|null",
+      "fetched_at": "string|null", "url": "string|null", "note": "string", "cases": "array<同結構>"
+    }, "rule": "無來源時 yes/no 等數字欄位為 null，前端顯示待公布，不得顯示 0；threshold_pass 僅 final 後填入，開票中一律 null。"},
+    "coverage": {"type": "object", "fields": {
+      "mayor": "{done:int,total:22,status,note}",
+      "council": "{done:int,total:22,candidates:int,status}",
+      "referendum": "{status,reported:int|null,total:int|null}"
+    }},
+    "station_report": {"type": "object", "shape": "{縣市名: {reported:int,total:int}}", "rule": "形狀不變。"},
+    "ftv_num_kind": {"type": "string|null"}
+  },
+  "red_lines": [
+    "禁止把 null 顯示為 0；禁止以得票率反推票數；禁止跨來源混合官方與非官方數字。",
+    "未取得授權前，schema 正式欄位不列入競選總部自行報票（hq_self）；此類資訊僅能出現在 pending 說明文字。",
+    "每筆寫入的數字須可回溯來源 URL 與抓取時間。"
+  ]
+}

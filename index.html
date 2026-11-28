@@ -305,6 +305,7 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
     <div class="thr">
       <div class="brow"><span>通過門檻</span><div class="track"><div class="fill th" id="fTh"></div></div><b id="nTh">— / 5,001,871</b></div>
       <p class="rule" id="refLock"></p>
+      <p class="rule" id="refMeta" hidden></p>
       <p class="rule">有效同意票須達 5,001,871 票（20,007,484 的 1/4），且多於不同意票，本案才算通過。</p>
     </div>
   </section>
@@ -335,6 +336,7 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
 
   <div class="sec" id="secCouncil"><h2>議員</h2><span class="hint">直轄市・縣市議員 919 席｜複數選區，各選區取應選名額前 N 名</span></div>
   <p class="rule" style="margin:2px 0 8px">與縣市長分開列出：上區是縣市長，本區是議員；議員再依「選區」分組，同一選區多人同時當選，卡片排序僅為號次，非當選順序。票數未開出前一律顯示「—」。</p>
+  <p class="rule" id="councilNote" hidden></p>
   <div class="tools">
     <div class="index" id="indexC"></div>
     <button class="mini" id="allBtnC">全部展開</button>
@@ -394,7 +396,7 @@ const LS = 'vote115_state_v1';
 const MQ = window.matchMedia('(max-width:720px)');
 const STORE = localStorage;
 const REDUCE = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-let S = { counties:{}, councils:{}, ref:{yes:null,no:null}, ts:null };
+let S = { counties:{}, councils:{}, ref:{yes:null,no:null}, meta:null, council_meta:null, referendum:null, coverage:null, generated:null, ts:null };
 let ALLOPEN = false, SORT = 'no', USER_SORT = false;
 const N = {};   // county -> {box, els, nums, data}
 
@@ -499,6 +501,12 @@ function buildCouncil(){
   window.addEventListener('hashchange',openHash); openHash();
 }
 
+function councilVote(m, areaName, name){
+  if(!m) return null;
+  if(m[areaName] && m[areaName][name]!=null) return m[areaName][name];
+  for(const ak in m){ if(m[ak] && m[ak][name]!=null) return m[ak][name]; }
+  return null;
+}
 function paintCouncil(){
   let total=0;
   CC.forEach(x=>{
@@ -506,16 +514,29 @@ function paintCouncil(){
     const m=(S.councils||{})[x.county]||null;
     x.areas.forEach(a=>{
       let sum=0, has=false;
-      a.cands.forEach(c=>{ const v=m&&m[a.name]?m[a.name][c.name]:null; if(v!=null){sum+=v;has=true;} });
+      a.cands.forEach(c=>{ const v=councilVote(m,a.name,c.name); if(v!=null){sum+=v;has=true;} });
       a.cands.forEach(c=>{
-        const cell=n.nums[cKey(x.county,a.name,c.name)], v=m&&m[a.name]?m[a.name][c.name]:null;
+        const cell=n.nums[cKey(x.county,a.name,c.name)], v=councilVote(m,a.name,c.name);
         if(v==null){ cell.b.textContent='—'; cell.s.textContent='—'; cell.b.classList.add('zero'); }
         else { total++; cell.b.textContent=fmt(v); cell.b.classList.remove('zero');
                cell.s.textContent=(has&&sum)?(v/sum*100).toFixed(2)+'%':'—'; }
       });
     });
   });
+  paintCouncilNote();
   return total;
+}
+function paintCouncilNote(){
+  const el=$('councilNote'); if(!el) return;
+  const cm=S.council_meta;
+  if(!cm){ el.hidden=true; return; }
+  const st=cm.status||'pending';
+  const label={live:'議員票數已帶入',pending:'議員票數待公布',unavailable:'議員計票來源暫時無法連線'}[st]||('議員狀態：'+st);
+  const bits=[label];
+  if(cm.source){ bits.push('來源：'+cm.source); }
+  if(cm.fetched_at){ bits.push('更新於 '+cm.fetched_at); }
+  if(cm.note){ bits.push(cm.note); }
+  el.hidden=false; el.textContent=bits.join('｜');
 }
 
 /* FLIP 換位 */
@@ -598,18 +619,40 @@ function paint(animate){
 }
 
 function paintRef(){
-  const y=S.ref.yes, n=S.ref.no, base=(y!=null&&n!=null)?(y+n):0;
-  $('nYes').textContent=fmt(y); $('nNo').textContent=fmt(n);
+  const R=S.referendum||null;
+  const y=R?R.yes:S.ref.yes, n=R?R.no:S.ref.no;
+  const has=(y!=null&&n!=null);
+  $('nYes').textContent=has?fmt(y):'待公布';
+  $('nNo').textContent=has?fmt(n):'待公布';
+  const base=has?(y+n):0;
   $('fYes').style.width=base?(y/base*100)+'%':'0%';
   $('fNo').style.width =base?(n/base*100)+'%':'0%';
-  $('fTh').style.width =y!=null?Math.min(100,y/REF.threshold*100)+'%':'0%';
+  $('fTh').style.width =(y!=null&&REF.threshold)?Math.min(100,y/REF.threshold*100)+'%':'0%';
   $('nTh').textContent  =(y!=null?fmt(y):'—')+' / '+fmt(REF.threshold);
-  const EN=REF.threshold*4, rest=EN-((y||0)+(n||0));
-  let t='尚無足夠票數判定';
-  if(y!=null&&n!=null){ if(y>n+rest) t='同意票已不可能被超越 → 確定通過（推算）';
-    else if(n>y+rest) t='不同意票已不可能被超越 → 確定不通過（推算）';
-    else t='差距仍在未開票可及範圍，尚未確定'; }
-  const lk=$('refLock'); if(lk) lk.textContent='狀態：'+t+'（以選舉人數 '+fmt(EN)+' 作未開票上限）';
+  if(R&&R.title){ $('refTopic').textContent=R.title; }
+
+  const lk=$('refLock'), meta=$('refMeta');
+  const st=R?R.status:'pending';
+  let t;
+  if(!has){ t='狀態：待公布（官方逐票尚未開出，本頁不推估票數）'; }
+  else if(st==='final'){ t='狀態：開票結束（最終結果以中選會公告為準）'; }
+  else { t='狀態：開票進行中，尚未確定通過與否（最終以中選會公告為準）'; }
+  if(R&&R.reported!=null){ t+='｜投票所 '+R.reported+'/'+(R.total!=null?R.total:'—'); }
+  if(lk){ lk.textContent=t; }
+
+  if(meta){
+    if(R&&R.source){
+      meta.hidden=false;
+      const ts=R.fetched_at||R.ts||'';
+      const bits=[];
+      bits.push('來源：'+(R.source==='cec_ref'?'中央選舉委員會公投計票（2026-ref F1）':R.source));
+      if(ts){ bits.push('更新於 '+ts); }
+      if(R.valid_votes!=null){ bits.push('有效票 '+fmt(R.valid_votes)); }
+      if(R.total_votes!=null){ bits.push('投票數 '+fmt(R.total_votes)); }
+      if(R.turnout_rate!=null){ bits.push('投票率 '+R.turnout_rate+'%'); }
+      meta.textContent=bits.join('｜');
+    } else { meta.hidden=true; }
+  }
 }
 
 function render(animate){
@@ -619,11 +662,21 @@ function render(animate){
   const total=paint(animate!==false);
   const ctotal=paintCouncil();
   paintRef();
+  let ageNote='';
+  if(S.generated){
+    const gt=new Date(String(S.generated).replace(' ','T'));
+    if(!isNaN(gt)){
+      const age=Math.round((Date.now()-gt.getTime())/1000);
+      if(age>600){ ageNote='｜資料滯留約 '+Math.round(age/60)+' 分鐘（CDN／發布節點延遲，請稍候重取）'; }
+      else if(age>180){ ageNote='｜資料已 '+age+' 秒未更新'; }
+    }
+  }
+  const councilPart=(S.councils&&Object.keys(S.councils).length)?('、議員 '+ctotal+' 位有票數'):'、議員票數待公布';
   $('status').textContent = S.ts
     ? '已套用資料・更新 '+S.ts+(S.meta&&S.meta.source?'（來源：'+S.meta.source+'；'+(S.meta.ts||'')+'）':'')+
       (S.meta&&S.meta.ftv_gate&&S.meta.ftv_gate.state==='live'&&S.meta.conflict_count>0
         ? '；民視交叉校對：'+S.meta.conflict_count+' 處差異（參考，非計票依據）' : '')+
-      '｜縣市長 '+total+' 位'+(S.councils&&Object.keys(S.councils).length?'、議員 '+ctotal+' 位有票數':'、議員票數暫停（原東森來源停用）')+'；排序＝'+(SORT==='v'?'票數降冪':'號次')
+      '｜縣市長 '+total+' 位'+councilPart+ageNote+'；排序＝'+(SORT==='v'?'票數降冪':'號次')
     : '尚未取得開票數字；「—」代表官方尚未公布。本頁不會自行推估或填入任何數字。';
   var srcEl = $('voteSrcNote');
   if(srcEl){
@@ -793,15 +846,20 @@ async function loadFile(){
     // E-059：來源全 0 時不套用，避免把「尚未開票」誤顯示成真實 0 票
     const sumV=o=>Object.values(o||{}).reduce((a,v)=>a+(typeof v==='number'?v:(v&&typeof v==='object'?sumV(v):0)),0);
     const totalVotes=sumV(j.counties)+sumV(j.councils);
+    S.referendum=j.referendum||null;
+    S.council_meta=j.council_meta||null;
+    S.coverage=j.coverage||null;
+    S.generated=j.generated||null;
+    if(j.referendum){ S.ref={yes:j.referendum.yes,no:j.referendum.no}; }
+    else if(j.__ref){ S.ref=j.__ref; }
     if(totalVotes===0){
-      S.meta=j.__meta||null; S.ts=null; S.generated=j.generated||null;
+      S.meta=j.__meta||null; S.ts=null;
       $('msg').textContent='開票中：來源目前回報 0 票，尚未套用（避免誤判為真實 0 票）';
       render(true); return;
     }
     if(j.councils && typeof j.councils==='object') S.councils=j.councils;
-    S.counties=(j.counties&&Object.keys(j.counties).length)?j.counties:normalize(j); if(j.__ref) S.ref=j.__ref;
+    S.counties=(j.counties&&Object.keys(j.counties).length)?j.counties:normalize(j);
     S.meta=j.__meta||null;
-    S.generated=j.generated||null;
     S.ts=new Date().toLocaleString('zh-TW',{hour12:false});
     STORE.setItem(LS,JSON.stringify(S)); render(true);
     $('msg').textContent='已讀取 vote_data.json';
@@ -809,7 +867,7 @@ async function loadFile(){
 }
 $('toggle').onclick=()=>{ const b=$('body'); b.hidden=!b.hidden; $('toggle').textContent=b.hidden?'匯入面板':'收起面板'; };
 $('imp').onclick=()=>{ $('msg').textContent=applyText($('ta').value); };
-$('clr').onclick=()=>{ STORE.removeItem(LS); S={counties:{},councils:{},ref:{yes:null,no:null},ts:null,generated:null}; SORT='no'; USER_SORT=false; syncSeg(); render(false); $('msg').textContent='已清除本機資料'; };
+$('clr').onclick=()=>{ STORE.removeItem(LS); S={counties:{},councils:{},ref:{yes:null,no:null},meta:null,council_meta:null,referendum:null,coverage:null,generated:null,ts:null}; SORT='no'; USER_SORT=false; syncSeg(); render(false); $('msg').textContent='已清除本機資料'; };
 $('reload').onclick=loadFile;
 MQ.addEventListener('change',()=>{ document.querySelectorAll('.county').forEach(el=>el.classList.toggle('open',ALLOPEN||!MQ.matches)); });
 
