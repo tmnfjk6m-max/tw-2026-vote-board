@@ -1,18 +1,18 @@
 {
- "generated": "2026-11-28 19:24:28",
+ "generated": "2026-11-28 19:25:56",
  "__meta": {
   "source": "cec",
-  "ts": "19:24:28",
+  "ts": "19:25:56",
   "cec": "cec",
   "note": "CEC 已上線但覆蓋 22 縣市（其中 22 縣市已有票數，0 縣市待報）；議員層級仍走既有來源（CEC 議員 T1 前綴規則未驗證，不臆造路徑）。最終結果以中選會公告為準。；OCR 旁證由 E-061 旨意維護，E-063 不代管",
   "ftv_gate": {
    "state": "live",
-   "data_ts": "2026/11/28 19:22:54",
-   "checked_at": "2026-11-28 19:23:02"
+   "data_ts": "2026/11/28 19:24:24",
+   "checked_at": "2026-11-28 19:24:30"
   },
-  "ts_iso": "2026-11-28T19:24:28+08:00",
-  "updated_at": "2026-11-28 19:24:28",
-  "update_at": "2026-11-28 19:24:28",
+  "ts_iso": "2026-11-28T19:25:56+08:00",
+  "updated_at": "2026-11-28 19:25:56",
+  "update_at": "2026-11-28 19:25:56",
   "counties_total": 22,
   "counties_pending": [],
   "counties_count": 22,
@@ -23,7 +23,7 @@
    "unavailable": 0,
    "failed_counties": [],
    "notes": [],
-   "fetched_at": "2026-11-28T19:24:28+08:00"
+   "fetched_at": "2026-11-28T19:25:56+08:00"
   },
   "ac6_note": "CEC 片段未提供有效票數，故不做 Σ候選人−有效票 檢核；改以投票所票數加總等式＋單調性檢查",
   "ocr_sidecar": "pending_e061",
@@ -34,14 +34,14 @@
     "id": "cec",
     "role": "primary",
     "status": "live",
-    "ts": "2026-11-28T19:24:28+08:00",
+    "ts": "2026-11-28T19:25:56+08:00",
     "weight": 1.0
    },
    {
     "id": "ftv",
     "role": "secondary",
     "status": "live",
-    "ts": "2026-11-28 19:23:02",
+    "ts": "2026-11-28 19:24:30",
     "weight": 0.0
    },
    {
@@ -57,21 +57,21 @@
     "county": "臺南市",
     "name": "陳亭妃",
     "field": "votes",
-    "ettoday": 396853,
+    "ettoday": 401930,
     "ftv": 466044,
     "kind": "diff",
     "action": "ignored",
-    "at": "2026-11-28 19:23:02"
+    "at": "2026-11-28 19:24:30"
    },
    {
     "county": "臺南市",
     "name": "謝龍介",
     "field": "votes",
-    "ettoday": 337045,
+    "ettoday": 341498,
     "ftv": 399799,
     "kind": "diff",
     "action": "ignored",
-    "at": "2026-11-28 19:23:02"
+    "at": "2026-11-28 19:24:30"
    }
   ],
   "conflict_count": 2,
@@ -82,121 +82,121 @@
    "secondary": "monotonic_vs_previous_snapshot",
    "counties": {
     "臺北市": {
-     "candidate_sum": 907336,
+     "candidate_sum": 915250,
      "pct_consistent": true,
      "pct_mismatch": [],
      "station": {
-      "reported": 1155,
+      "reported": 1164,
       "total": 1790
      },
      "candidate_regression": [],
      "station_regression": null
     },
     "新北市": {
-     "candidate_sum": 1170922,
+     "candidate_sum": 1192475,
      "pct_consistent": true,
      "pct_mismatch": [],
      "station": {
-      "reported": 1594,
+      "reported": 1619,
       "total": 2728
      },
      "candidate_regression": [],
      "station_regression": null
     },
     "桃園市": {
-     "candidate_sum": 676782,
+     "candidate_sum": 688782,
      "pct_consistent": true,
      "pct_mismatch": [],
      "station": {
-      "reported": 892,
+      "reported": 906,
       "total": 1479
      },
      "candidate_regression": [],
      "station_regression": null
     },
     "臺中市": {
-     "candidate_sum": 1000136,
+     "candidate_sum": 1015109,
      "pct_consistent": true,
      "pct_mismatch": [],
      "station": {
-      "reported": 1361,
+      "reported": 1379,
       "total": 1980
      },
      "candidate_regression": [],
      "station_regression": null
     },
     "臺南市": {
-     "candidate_sum": 754609,
+     "candidate_sum": 764438,
      "pct_consistent": true,
      "pct_mismatch": [],
      "station": {
-      "reported": 1252,
+      "reported": 1265,
       "total": 1563
      },
      "candidate_regression": [],
      "station_regression": null
     },
     "高雄市": {
-     "candidate_sum": 1158429,
+     "candidate_sum": 1170695,
      "pct_consistent": true,
      "pct_mismatch": [],
      "station": {
-      "reported": 1705,
+      "reported": 1720,
       "total": 2089
      },
      "candidate_regression": [],
      "station_regression": null
     },
     "基隆市": {
-     "candidate_sum": 84412,
+     "candidate_sum": 85983,
      "pct_consistent": true,
      "pct_mismatch": [],
      "station": {
-      "reported": 147,
+      "reported": 149,
       "total": 288
      },
      "candidate_regression": [],
      "station_regression": null
     },
     "新竹市": {
-     "candidate_sum": 113813,
+     "candidate_sum": 118957,
      "pct_consistent": true,
      "pct_mismatch": [],
      "station": {
-      "reported": 197,
+      "reported": 205,
       "total": 359
      },
      "candidate_regression": [],
      "station_regression": null
     },
     "新竹縣": {
-     "candidate_sum": 37019,
+     "candidate_sum": 38714,
      "pct_consistent": true,
      "pct_mismatch": [],
      "station": {
-      "reported": 87,
+      "reported": 90,
       "total": 492
      },
      "candidate_regression": [],
      "station_regression": null
     },
     "苗栗縣": {
-     "candidate_sum": 107981,
+     "candidate_sum": 112429,
      "pct_consistent": true,
      "pct_mismatch": [],
      "station": {
-      "reported": 231,
+      "reported": 239,
       "total": 508
      },
      "candidate_regression": [],
      "station_regression": null
     },
     "彰化縣": {
-     "candidate_sum": 163631,
+     "candidate_sum": 167750,
      "pct_consistent": true,
      "pct_mismatch": [],
      "station": {
-      "reported": 323,
+      "reported": 331,
       "total": 1087
      },
      "candidate_regression": [],
@@ -214,77 +214,77 @@
      "station_regression": null
     },
     "雲林縣": {
-     "candidate_sum": 122265,
+     "candidate_sum": 126699,
      "pct_consistent": true,
      "pct_mismatch": [],
      "station": {
-      "reported": 268,
+      "reported": 275,
       "total": 638
      },
      "candidate_regression": [],
      "station_regression": null
     },
     "嘉義市": {
-     "candidate_sum": 91129,
+     "candidate_sum": 92429,
      "pct_consistent": true,
      "pct_mismatch": [],
      "station": {
-      "reported": 159,
+      "reported": 161,
       "total": 221
      },
      "candidate_regression": [],
      "station_regression": null
     },
     "嘉義縣": {
-     "candidate_sum": 116082,
+     "candidate_sum": 118960,
      "pct_consistent": true,
      "pct_mismatch": [],
      "station": {
-      "reported": 298,
+      "reported": 303,
       "total": 540
      },
      "candidate_regression": [],
      "station_regression": null
     },
     "屏東縣": {
-     "candidate_sum": 127320,
+     "candidate_sum": 129723,
      "pct_consistent": true,
      "pct_mismatch": [],
      "station": {
-      "reported": 259,
+      "reported": 263,
       "total": 740
      },
      "candidate_regression": [],
      "station_regression": null
     },
     "宜蘭縣": {
-     "candidate_sum": 71236,
+     "candidate_sum": 74867,
      "pct_consistent": true,
      "pct_mismatch": [],
      "station": {
-      "reported": 160,
+      "reported": 166,
       "total": 436
      },
      "candidate_regression": [],
      "station_regression": null
     },
     "花蓮縣": {
-     "candidate_sum": 50737,
+     "candidate_sum": 54270,
      "pct_consistent": true,
      "pct_mismatch": [],
      "station": {
-      "reported": 134,
+      "reported": 141,
       "total": 344
      },
      "candidate_regression": [],
      "station_regression": null
     },
     "臺東縣": {
-     "candidate_sum": 24968,
+     "candidate_sum": 26119,
      "pct_consistent": true,
      "pct_mismatch": [],
      "station": {
-      "reported": 78,
+      "reported": 80,
       "total": 236
      },
      "candidate_regression": [],
@@ -302,11 +302,11 @@
      "station_regression": null
     },
     "金門縣": {
-     "candidate_sum": 36297,
+     "candidate_sum": 37069,
      "pct_consistent": true,
      "pct_mismatch": [],
      "station": {
-      "reported": 85,
+      "reported": 86,
       "total": 101
      },
      "candidate_regression": [],
@@ -329,108 +329,108 @@
  },
  "counties": {
   "臺北市": {
-   "郭璽": 1571,
-   "林志成": 610,
-   "沈伯洋": 413530,
-   "蕭文乾": 1394,
-   "蔣萬安": 488426,
-   "唐新民": 1805
+   "郭璽": 1587,
+   "林志成": 617,
+   "沈伯洋": 417021,
+   "蕭文乾": 1405,
+   "蔣萬安": 492798,
+   "唐新民": 1822
   },
   "新北市": {
-   "蘇巧慧": 570759,
-   "蘇輝湟": 6506,
-   "李四川": 593657
+   "蘇巧慧": 581399,
+   "蘇輝湟": 6617,
+   "李四川": 604459
   },
   "桃園市": {
-   "黃世杰": 300145,
-   "張善政": 376637
+   "黃世杰": 305522,
+   "張善政": 383260
   },
   "臺中市": {
-   "何欣純": 503865,
-   "洪麗華": 9308,
-   "江啟臣": 486963
+   "何欣純": 511239,
+   "洪麗華": 9441,
+   "江啟臣": 494429
   },
   "臺南市": {
-   "蕭燐洪": 3996,
-   "謝龍介": 337045,
-   "陳亭妃": 396853,
-   "葉人文": 16715
+   "蕭燐洪": 4038,
+   "謝龍介": 341498,
+   "陳亭妃": 401930,
+   "葉人文": 16972
   },
   "高雄市": {
-   "張靜": 5778,
-   "王肇民": 4416,
-   "柯志恩": 528525,
-   "洪方隆": 5109,
-   "賴瑞隆": 614601
+   "張靜": 5842,
+   "王肇民": 4459,
+   "柯志恩": 534172,
+   "洪方隆": 5168,
+   "賴瑞隆": 621054
   },
   "基隆市": {
-   "童子瑋": 41128,
-   "魏造文": 977,
-   "謝國樑": 42307
+   "童子瑋": 41840,
+   "魏造文": 991,
+   "謝國樑": 43152
   },
   "新竹市": {
-   "高虹安": 64875,
-   "何志勇": 3255,
-   "莊競程": 45683
+   "高虹安": 67746,
+   "何志勇": 3412,
+   "莊競程": 47799
   },
   "新竹縣": {
-   "鄭朝方": 19035,
-   "徐欣瑩": 17204,
-   "朱定瑀": 780
+   "鄭朝方": 19907,
+   "徐欣瑩": 18000,
+   "朱定瑀": 807
   },
   "苗栗縣": {
-   "陳品安": 39955,
-   "鍾東錦": 68026
+   "陳品安": 41392,
+   "鍾東錦": 71037
   },
   "彰化縣": {
-   "陳素月": 77104,
-   "魏平政": 67841,
-   "邱建富": 16370,
-   "陳重嘉": 2316
+   "陳素月": 78933,
+   "魏平政": 69641,
+   "邱建富": 16793,
+   "陳重嘉": 2383
   },
   "南投縣": {
    "許淑華": 55290,
    "温世政": 30349
   },
   "雲林縣": {
-   "吳炳輝": 1040,
-   "張嘉郡": 59843,
-   "劉建國": 60454,
-   "林佳瑜": 928
+   "吳炳輝": 1084,
+   "張嘉郡": 62008,
+   "劉建國": 62637,
+   "林佳瑜": 970
   },
   "嘉義市": {
-   "王義成": 305,
-   "陳愷璜": 1596,
-   "張啓楷": 39004,
-   "王美惠": 48016,
-   "黃宏成台灣阿成世界偉人財神總統": 2208
+   "王義成": 309,
+   "陳愷璜": 1622,
+   "張啓楷": 39598,
+   "王美惠": 48668,
+   "黃宏成台灣阿成世界偉人財神總統": 2232
   },
   "嘉義縣": {
-   "吳品叡": 50635,
-   "蔡易餘": 65447
+   "吳品叡": 51830,
+   "蔡易餘": 67130
   },
   "屏東縣": {
-   "蘇清泉": 48807,
-   "周春米": 78513
+   "蘇清泉": 49604,
+   "周春米": 80119
   },
   "宜蘭縣": {
-   "林國漳": 38423,
-   "陳宏毅": 487,
-   "吳宗憲": 31305,
-   "劉燦輝": 264,
-   "楊鉯婷": 757
+   "林國漳": 40457,
+   "陳宏毅": 517,
+   "吳宗憲": 32826,
+   "劉燦輝": 272,
+   "楊鉯婷": 795
   },
   "花蓮縣": {
-   "魏嘉賢": 11778,
-   "張峻": 19031,
-   "游淑貞": 19746,
-   "羅佩秦": 182
+   "魏嘉賢": 12734,
+   "張峻": 20323,
+   "游淑貞": 21023,
+   "羅佩秦": 190
   },
   "臺東縣": {
-   "李吳穎智": 256,
-   "陳瑩": 8666,
-   "王志偉": 201,
-   "吳秀華": 15845
+   "李吳穎智": 268,
+   "陳瑩": 9045,
+   "王志偉": 216,
+   "吳秀華": 16590
   },
   "澎湖縣": {
    "許智富": 1040,
@@ -441,13 +441,13 @@
    "陳盡川": 230
   },
   "金門縣": {
-   "張國威": 807,
-   "李文良": 10471,
-   "洪和成": 491,
-   "張火木": 122,
-   "陳玉珍": 23236,
-   "梁文韜": 607,
-   "黃世團": 563
+   "張國威": 829,
+   "李文良": 10704,
+   "洪和成": 498,
+   "張火木": 123,
+   "陳玉珍": 23714,
+   "梁文韜": 628,
+   "黃世團": 573
   },
   "連江縣": {
    "王忠銘": 658,
@@ -459,47 +459,47 @@
  "council_cand_count": 0,
  "station_report": {
   "臺北市": {
-   "reported": 1155,
+   "reported": 1164,
    "total": 1790
   },
   "新北市": {
-   "reported": 1594,
+   "reported": 1619,
    "total": 2728
   },
   "桃園市": {
-   "reported": 892,
+   "reported": 906,
    "total": 1479
   },
   "臺中市": {
-   "reported": 1361,
+   "reported": 1379,
    "total": 1980
   },
   "臺南市": {
-   "reported": 1252,
+   "reported": 1265,
    "total": 1563
   },
   "高雄市": {
-   "reported": 1705,
+   "reported": 1720,
    "total": 2089
   },
   "基隆市": {
-   "reported": 147,
+   "reported": 149,
    "total": 288
   },
   "新竹市": {
-   "reported": 197,
+   "reported": 205,
    "total": 359
   },
   "新竹縣": {
-   "reported": 87,
+   "reported": 90,
    "total": 492
   },
   "苗栗縣": {
-   "reported": 231,
+   "reported": 239,
    "total": 508
   },
   "彰化縣": {
-   "reported": 323,
+   "reported": 331,
    "total": 1087
   },
   "南投縣": {
@@ -507,31 +507,31 @@
    "total": 496
   },
   "雲林縣": {
-   "reported": 268,
+   "reported": 275,
    "total": 638
   },
   "嘉義市": {
-   "reported": 159,
+   "reported": 161,
    "total": 221
   },
   "嘉義縣": {
-   "reported": 298,
+   "reported": 303,
    "total": 540
   },
   "屏東縣": {
-   "reported": 259,
+   "reported": 263,
    "total": 740
   },
   "宜蘭縣": {
-   "reported": 160,
+   "reported": 166,
    "total": 436
   },
   "花蓮縣": {
-   "reported": 134,
+   "reported": 141,
    "total": 344
   },
   "臺東縣": {
-   "reported": 78,
+   "reported": 80,
    "total": 236
   },
   "澎湖縣": {
@@ -539,7 +539,7 @@
    "total": 121
   },
   "金門縣": {
-   "reported": 85,
+   "reported": 86,
    "total": 101
   },
   "連江縣": {
