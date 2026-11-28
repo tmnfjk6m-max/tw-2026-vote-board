@@ -1,7 +1,7 @@
 import json, os, datetime
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-d = json.load(open('/tmp/cands_img.json'))
+d = json.load(open('/tmp/cands_img4.json'))
 
 for x in d:
     for c in x['cands']:
