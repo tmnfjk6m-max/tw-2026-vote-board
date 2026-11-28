@@ -335,7 +335,7 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
   <div class="grid16" id="rest"></div>
 
   <div class="sec" id="secCouncil"><h2>議員</h2><span class="hint">直轄市・縣市議員 919 席｜複數選區，各選區取應選名額前 N 名</span></div>
-  <p class="rule" style="margin:2px 0 8px">與縣市長分開列出：上區是縣市長，本區是議員；議員再依「選區」分組，同一選區多人同時當選，卡片排序僅為號次，非當選順序。票數未開出前一律顯示「—」。</p>
+  <p class="rule" style="margin:2px 0 8px">與縣市長分開列出：上區是縣市長，本區是議員；議員再依「選區」分組，同一選區多人同時當選，卡片排序僅為號次，非當選順序。票數未開出前一律顯示「—」。<b style="color:var(--gold)">黃框「✓ 當選」</b>＝票數來源（TVBS）已宣告當選，採最保守標示（未宣告者一律不框），非中選會公告。</p>
   <p class="rule" id="councilNote" hidden></p>
   <div class="tools">
     <div class="index" id="indexC"></div>
@@ -520,6 +520,11 @@ function paintCouncil(){
         if(v==null){ cell.b.textContent='—'; cell.s.textContent='—'; cell.b.classList.add('zero'); }
         else { total++; cell.b.textContent=fmt(v); cell.b.classList.remove('zero');
                cell.s.textContent=(has&&sum)?(v/sum*100).toFixed(2)+'%':'—'; }
+        const el=n.els[cKey(x.county,a.name,c.name)];
+        const on=((((S.council_elected||{})[x.county]||{})[a.name])||[]).indexOf(c.name)>=0;
+        if(el){ el.classList.toggle('won',on);
+          const ob=el.querySelector('.bdg.ce'); if(ob) ob.remove();
+          if(on){ const bd=document.createElement('span'); bd.className='bdg w ce'; bd.textContent='✓ 當選'; el.querySelector('.nm').appendChild(bd); } }
       });
     });
   });
@@ -828,7 +833,7 @@ function applyText(txt){
 }
 function loadLS(){
   try{ const s=JSON.parse(STORE.getItem(LS)||'null'); if(s&&s.counties) S=s; }catch(e){}
-  S.councils=S.councils||{};
+  S.councils=S.councils||{}; S.council_elected=S.council_elected||{};
 }
 async function fetchBoardJson(url){
   const ctrl=new AbortController();
@@ -875,6 +880,7 @@ async function loadFile(){
       render(true); return;
     }
     if(j.councils && typeof j.councils==='object') S.councils=j.councils;
+    S.council_elected=(j.council_elected&&typeof j.council_elected==='object')?j.council_elected:{};
     S.counties=(j.counties&&Object.keys(j.counties).length)?j.counties:normalize(j);
     S.meta=j.__meta||null;
     S.ts=fmtDataTs(S.meta, S.generated) || new Date().toLocaleString('zh-TW',{hour12:false});
