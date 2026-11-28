@@ -201,6 +201,9 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
 .bdg.l{background:rgba(255,255,255,.14);color:#cfd9f2}
 .cand.won{box-shadow:inset 0 0 0 2px rgba(232,200,119,.8);background:rgba(232,200,119,.12)}
 .cand.won .ph{box-shadow:0 0 0 2px rgba(232,200,119,.85)}
+
+.bdg.lk{background:rgba(90,205,150,.16);color:#8ff0c4;border:1px solid rgba(90,205,150,.5)}
+.cand.locked{box-shadow:inset 0 0 0 2px rgba(232,200,119,.8);background:rgba(232,200,119,.10)}
 </style>
 </head>
 <body>
@@ -253,6 +256,7 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
     </div>
     <div class="thr">
       <div class="brow"><span>通过门槛</span><div class="track"><div class="fill th" id="fTh"></div></div><b id="nTh">— / 5,001,871</b></div>
+      <p class="rule" id="refLock"></p>
       <p class="rule">有效同意票须达 5,001,871 票（20,007,484 的 1/4），且多于不同意票，本案才算通过。</p>
     </div>
   </section>
@@ -272,6 +276,7 @@ footer .disc{margin-top:12px;line-height:1.75;border-left:2px solid rgba(232,200
   <section class="newsbox" id="newsBox">
     <div id="newsList"></div>
     <p class="rule">来源：候选人本人或竞选团队公开发文。自行宣布当选不等于中选会正式公告；本页只转述并附原始连结，不做判定、不代为宣布。</p>
+    <p class="rule"><b>自动“票数已锁定”的条件（最保守）</b>：县市长为单一席次，当第一名领先票数 > 该县市“尚未开出之票数上限”（＝选举人数－已开票数）时，其他人即便把剩余票全部拿走也无法超越，才标记。中选会<b>没有</b>提前宣布当选的公式，最终仍以其公告为准。</p>
   </section>
   <div class="sec"><h2>六都</h2><span class="hint">依号次排列，非依声量</span></div>
   <div class="grid6" id="six"></div>
@@ -438,6 +443,22 @@ function paint(animate){
     x.cands.forEach(c=>{
       n.els[c.name].classList.toggle('lead', SORT==='v' && best>0 && lead===c.name);
     });
+    /* 保守推算：领先票数 > 该县市尚未开出之票数上限（选举人数－已开票数） */
+    x.cands.forEach(c=>{
+      const el=n.els[c.name];
+      const o=el.querySelector('.bdg.lk'); if(o) o.remove();
+      el.classList.remove('locked');
+      if(!m || !x.electorate || !sum) return;
+      const rest=Math.max(0, x.electorate - sum);
+      let L=-1, LN=null;
+      x.cands.forEach(cc=>{ const v=m[cc.name]; if(v!=null&&v>L){L=v;LN=cc.name;} });
+      if(L>rest && c.name===LN){
+        el.classList.add('locked');
+        const b=document.createElement('span');
+        b.className='bdg lk'; b.textContent='✓ 票数已锁定';
+        el.querySelector('.nm').appendChild(b);
+      }
+    });
   });
   return total;
 }
@@ -449,6 +470,12 @@ function paintRef(){
   $('fNo').style.width =base?(n/base*100)+'%':'0%';
   $('fTh').style.width =y!=null?Math.min(100,y/REF.threshold*100)+'%':'0%';
   $('nTh').textContent  =(y!=null?fmt(y):'—')+' / '+fmt(REF.threshold);
+  const EN=REF.threshold*4, rest=EN-((y||0)+(n||0));
+  let t='尚无足够票数判定';
+  if(y!=null&&n!=null){ if(y>n+rest) t='同意票已不可能被超越 → 确定通过（推算）';
+    else if(n>y+rest) t='不同意票已不可能被超越 → 确定不通过（推算）';
+    else t='差距仍在未开票可及范围，尚未确定'; }
+  const lk=$('refLock'); if(lk) lk.textContent='状态：'+t+'（以选举人数 '+fmt(EN)+' 作未开票上限）';
 }
 
 function render(animate){
