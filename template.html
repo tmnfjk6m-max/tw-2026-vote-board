@@ -655,11 +655,17 @@ function buildIndex(){
 $('refCase').textContent=REF.case; $('refTopic').textContent=REF.topic; $('refNote').textContent=REF.note;
 
 function normalize(obj){
+  // 支援三種形狀：{縣市:[{name,v}]}／{縣市:{姓名:票}}（vote_data.json 實體）／{姓名:票}
   const out={};
-  Object.keys(obj).forEach(k=>{
+  const known=k=>C.some(x=>x.county===k);
+  Object.keys(obj||{}).forEach(k=>{
     const v=obj[k];
-    if(Array.isArray(v)){ out[k]={}; v.forEach(r=>{ if(r&&r.name) out[k][r.name]=+r.v; }); }
-    else if(typeof v==='number'){
+    if(Array.isArray(v)){ out[k]=out[k]||{}; v.forEach(r=>{ if(r&&r.name) out[k][r.name]=+r.v; }); }
+    else if(v && typeof v==='object' && known(k)){
+      const flat={}; let got=false;
+      Object.keys(v).forEach(kk=>{ if(typeof v[kk]==='number'){ flat[kk]=v[kk]; got=true; } });
+      if(got) out[k]=Object.assign(out[k]||{}, flat);
+    } else if(typeof v==='number'){
       C.forEach(x=>{ if(x.cands.some(c=>c.name===k)){ out[x.county]=out[x.county]||{}; out[x.county][k]=v; } });
     }
   });
@@ -697,8 +703,12 @@ function loadLS(){
   S.councils=S.councils||{};
 }
 async function loadFile(){
+  // GitHub Pages 走 data 分支 raw（立即生效，不受 Pages 快取 10 分鐘與 10 builds/小時限制）；本機仍讀同目錄
+  const DATA_URL = /github\.io$/.test(location.hostname)
+    ? 'https://raw.githubusercontent.com/tmnfjk6m-max/tw-2026-vote-board/data/vote_data.json'
+    : 'vote_data.json';
   try{
-    const r=await fetch('vote_data.json?t='+Date.now(),{cache:'no-store'});
+    const r=await fetch(DATA_URL+'?t='+Date.now(),{cache:'no-store'});
     if(!r.ok) throw 0;
     const j=await r.json();
     // E-059：來源全 0 時不套用，避免把「尚未開票」誤顯示成真實 0 票
