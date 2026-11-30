@@ -11,3 +11,13 @@
 ## 更新開票資料
 
 把 `vote_data.json` 放進 repo 根目錄（格式見頁面「開票資料」面板），頁面每 60 秒自動讀取。
+
+## 改進建議 / Feedback
+
+此倉長期開放改進窗口，舉凡錯漏、功能、用法與文件之議，皆樂於收受：
+
+- **開 Issue**：[使用「改進建議」範本](https://github.com/tmnfjk6m-max/tw-2026-vote-board/issues/new?template=improvement.yml)
+- **來信**：tmnfjk6m@icloud.com（飛書帳號統一信箱）
+- **全部專案總覽**：https://tmnfjk6m-max.github.io/project-feedback/
+
+Suggestions and bug reports are welcome via GitHub Issues or email (tmnfjk6m@icloud.com).
